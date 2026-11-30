@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="de"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Caesar-Labor – Verschlüsselung üben</title>
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+--bg:#f4f1ea;--card:#fffdf8;--ink:#1d2433;--mut:#5d6679;--acc:#b4531f;--acc2:#1f5f8b;--ok:#1d7a46;--bad:#b3261e;--line:#ddd6c8;--soft:#efe7d6;color-scheme:light}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#141a26;--card:#1d2535;--ink:#eceff6;--mut:#a3adc2;--acc:#f08a4b;--acc2:#6fb4e6;--ok:#58d08a;--bad:#ff8a80;--line:#33405a;--soft:#26314a;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#141a26;--card:#1d2535;--ink:#eceff6;--mut:#a3adc2;--acc:#f08a4b;--acc2:#6fb4e6;--ok:#58d08a;--bad:#ff8a80;--line:#33405a;--soft:#26314a;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Georgia,"Times New Roman",serif}
+.w{max-width:820px;margin:0 auto;padding:16px}
+h1{font-size:1.6rem;margin:.2em 0}h2{font-size:1.2rem;margin:.2em 0 .5em}
+.mono,input,textarea,.cell{font-family:"SF Mono",Menlo,Consolas,monospace}
+.sub{color:var(--mut);margin:0 0 12px}
+.prog{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}
+.p{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 10px;font-size:.85rem}
+.bar{height:8px;background:var(--soft);border-radius:5px;margin-top:5px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--acc);width:0;transition:width .3s}
+.p.done .bar i{background:var(--ok)}
+nav{display:flex;gap:6px;overflow-x:auto;margin-bottom:12px}
+nav button{flex:1;white-space:nowrap;padding:9px 12px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:8px;font:inherit;cursor:pointer}
+nav button.on{background:var(--acc);color:#fff;border-color:var(--acc)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:14px}
+.btn{background:var(--acc2);color:#fff;border:0;border-radius:8px;padding:9px 14px;font:inherit;cursor:pointer;margin:4px 4px 0 0}
+.btn.g{background:var(--soft);color:var(--ink)}
+input,textarea{width:100%;padding:9px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font-size:1rem}
+input[type=range]{padding:0}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.scroll{overflow-x:auto;padding-bottom:6px}
+.alpha{display:flex;gap:2px;width:max-content}
+.cell{width:26px;height:30px;display:flex;align-items:center;justify-content:center;border:1px solid var(--line);border-radius:4px;font-size:.85rem;background:var(--bg)}
+.alpha.s .cell{background:var(--soft);color:var(--acc);font-weight:bold}
+.big{font-size:1.25rem;letter-spacing:.08em;word-break:break-all;background:var(--soft);padding:10px;border-radius:8px;margin:8px 0}
+.fb{margin-top:8px;font-weight:bold}.ok{color:var(--ok)}.bad{color:var(--bad)}
+.opt{display:block;width:100%;text-align:left;margin:6px 0;padding:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:8px;font:inherit;cursor:pointer}
+.opt.r{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 18%,var(--bg))}
+.opt.f{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 18%,var(--bg))}
+.term{border-left:4px solid var(--acc);padding:4px 10px;margin:8px 0;background:var(--soft);border-radius:0 8px 8px 0}
+label{font-size:.9rem;color:var(--mut)}
+@media(max-width:520px){.prog{grid-template-columns:1fr}}
+</style></head><body><div class="w">
+<h1>🔐 Caesar-Labor</h1>
+<p class="sub">Lerne die Caesar-Verschlüsselung kennen, löse Rätsel und übe das Ver- und Entschlüsseln.</p>
+<div class="prog">
+ <div class="p" id="p5"><b>LZ1</b> Ver- und Entschlüsseln <span id="t5" style="float:right"></span><div class="bar"><i id="b5"></i></div></div>
+ <div class="p" id="p6"><b>LZ2</b> Begriffe erklären <span id="t6" style="float:right"></span><div class="bar"><i id="b6"></i></div></div>
+</div>
+<nav id="nav"></nav><main id="m"></main>
+</div>
+<script>
+const A="ABCDEFGHIJKLMNOPQRSTUVWXYZ",$=s=>document.querySelector(s);
+const norm=s=>s.toUpperCase().replace(/Ä/g,"AE").replace(/Ö/g,"OE").replace(/Ü/g,"UE").replace(/ß/g,"SS").replace(/[^A-Z ]/g,"").replace(/\s+/g," ").trim();
+const caesar=(t,k)=>norm(t).split("").map(c=>{const i=A.indexOf(c);return i<0?c:A[((i+k)%26+26)%26]}).join("");
+const rnd=n=>Math.floor(Math.random()*n),pick=a=>a[rnd(a.length)];
+const GOAL5=8,GOAL6=6;let S={c5:0,c6:0};
+try{S=Object.assign(S,JSON.parse(localStorage.getItem("caesar")||"{}"))}catch(e){}
+function save(){try{localStorage.setItem("caesar",JSON.stringify(S))}catch(e){}paint()}
+function paint(){for(const [n,g] of [[5,GOAL5],[6,GOAL6]]){const v=Math.min(S["c"+n],g);$("#b"+n).style.width=v/g*100+"%";$("#t"+n).textContent=v>=g?"✓ erreicht":v+" / "+g;$("#p"+n).classList.toggle("done",v>=g)}}
+const tabs=[["Lernen",learn],["Werkstatt",lab],["Rätsel",puz],["Begriffe-Quiz",quiz]];
+tabs.forEach(([n,f],i)=>{const b=document.createElement("button");b.textContent=n;b.onclick=()=>go(i);$("#nav").append(b)});
+function go(i){[...$("#nav").children].forEach((b,j)=>b.classList.toggle("on",i==j));tabs[i][1]()}
+const strip=(t,k)=>`<div class="scroll"><div class="alpha">${[...A].map(c=>`<div class="cell">${c}</div>`).join("")}</div><div class="alpha s" style="margin-top:3px">${[...A].map((c,i)=>`<div class="cell">${A[(i+k)%26]}</div>`).join("")}</div></div>`;
+
+function learn(){
+$("#m").innerHTML=`<div class="card"><h2>Was ist der Caesar-Code?</h2>
+<p>Der römische Feldherr Julius Caesar soll geheime Botschaften verschlüsselt haben, indem er jeden Buchstaben um eine feste Anzahl Stellen im Alphabet verschoben hat.</p>
+<div class="term"><b>Klartext</b> – der ursprüngliche, lesbare Text (z. B. <span class="mono">HALLO</span>)</div>
+<div class="term"><b>Geheimtext</b> – der verschlüsselte, unlesbare Text (z. B. <span class="mono">KDOOR</span>)</div>
+<div class="term"><b>Schlüssel</b> – beim Caesar-Code die Zahl der Verschiebung (hier <span class="mono">3</span>)</div>
+<div class="term"><b>Algorithmus</b> – die Vorschrift, nach der ver- und entschlüsselt wird: „Verschiebe jeden Buchstaben um den Schlüssel nach rechts.“ Zum Entschlüsseln geht man um den Schlüssel zurück.</div></div>
+<div class="card"><h2>Probier es aus: die Schlüsselscheibe</h2>
+<label>Schlüssel: <b id="kv">3</b></label><input type="range" id="k" min="1" max="25" value="3">
+<div id="st"></div>
+<p class="sub">Oben steht der Klartext-Buchstabe, darunter der Geheimtext-Buchstabe.</p>
+<label>Klartext eingeben</label><input id="x" value="Hallo Welt" autocomplete="off">
+<div class="big mono" id="o"></div>
+<p>Beispiel mit Schlüssel 3: A→D, B→E, … X→A, Y→B, Z→C (am Ende des Alphabets geht es wieder bei A weiter).</p></div>`;
+const u=()=>{const k=+$("#k").value;$("#kv").textContent=k;$("#st").innerHTML=strip("",k);$("#o").textContent=caesar($("#x").value,k)||"…"};
+$("#k").oninput=$("#x").oninput=u;u()}
+
+function lab(){
+$("#m").innerHTML=`<div class="card"><h2>Werkstatt</h2><p class="sub">Ver- und entschlüssele eigene Texte. Umlaute werden zu AE, OE, UE, ß zu SS.</p>
+<label>Text</label><textarea id="x" rows="3">Treffpunkt um acht Uhr</textarea>
+<div class="row" style="margin-top:8px"><label>Schlüssel: <b id="kv">5</b></label><input type="range" id="k" min="1" max="25" value="5" style="flex:1;min-width:140px"></div>
+<div class="row"><button class="btn" id="e">Verschlüsseln</button><button class="btn g" id="d">Entschlüsseln</button><button class="btn g" id="sw">Ergebnis als Eingabe ↑</button></div>
+<div class="big mono" id="o">…</div></div>
+<div class="card"><h2>Alle 25 Schlüssel auf einmal</h2><p class="sub">So „knackt“ man den Code ohne Schlüssel: alle Möglichkeiten durchprobieren (Brute Force).</p><div id="all" class="mono" style="font-size:.85rem"></div></div>`;
+const k=()=>+$("#k").value;
+$("#k").oninput=()=>$("#kv").textContent=k();
+$("#e").onclick=()=>$("#o").textContent=caesar($("#x").value,k());
+$("#d").onclick=()=>$("#o").textContent=caesar($("#x").value,-k());
+$("#sw").onclick=()=>{const o=$("#o").textContent;if(o!="…")$("#x").value=o};
+const up=()=>{$("#all").innerHTML=[...Array(25)].map((_,i)=>`<div>${String(i+1).padStart(2,"0")}: ${caesar($("#x").value,i+1)}</div>`).join("")};
+$("#x").oninput=up;up()}
+
+const WORDS=["SCHULE","COMPUTER","GEHEIMNIS","SCHLUESSEL","MATHEMATIK","INFORMATIK","PASSWORT","ALGORITHMUS","NACHRICHT","SPIONAGE","FREUNDSCHAFT","WOCHENENDE","BIBLIOTHEK","DATENSCHUTZ"];
+const PHR=["WIR TREFFEN UNS UM ACHT","DIE PRUEFUNG IST MORGEN","MORGEN GIBT ES KEINE HAUSAUFGABEN","DER SCHATZ LIEGT UNTER DER EICHE","GEHEIME NACHRICHTEN SIND SPANNEND","BRING DEN SCHLUESSEL MIT"];
+let cur=null,hinted=false;
+function puz(){newPuz(pick(["dec","enc","key","crack"]))}
+function newPuz(t){
+const k=1+rnd(25);hinted=false;let q,sol,tx="";
+if(t=="dec"){const p=pick(WORDS);q=`Entschlüssle den Geheimtext mit dem Schlüssel <b>${k}</b>.`;tx=caesar(p,k);sol=p}
+if(t=="enc"){const p=pick(WORDS);q=`Verschlüssle den Klartext mit dem Schlüssel <b>${k}</b>.`;tx=p;sol=caesar(p,k)}
+if(t=="key"){const p=pick(WORDS);q=`Aus <b>${p}</b> wurde <b>${caesar(p,k)}</b>. Welcher Schlüssel wurde benutzt? (Zahl 1–25)`;tx="";sol=String(k)}
+if(t=="crack"){const p=pick(PHR);q=`Der Schlüssel ist unbekannt! Knacke den Geheimtext. Tipp: Der häufigste Buchstabe im Deutschen ist E.`;tx=caesar(p,k);sol=p}
+cur={t,sol,k};
+$("#m").innerHTML=`<div class="card"><h2>Rätsel</h2><div class="row">${[["dec","Entschlüsseln"],["enc","Verschlüsseln"],["key","Schlüssel finden"],["crack","Knacken"]].map(([a,b])=>`<button class="btn ${a==t?"":"g"}" onclick="newPuz('${a}')">${b}</button>`).join("")}</div>
+<p>${q}</p>${tx?`<div class="big mono">${tx}</div>`:""}
+<input id="a" placeholder="Deine Antwort" autocomplete="off" autocapitalize="characters">
+<div class="row"><button class="btn" id="ck">Prüfen</button>${t=="crack"||t=="dec"?`<button class="btn g" id="hi">Hinweis</button>`:""}<button class="btn g" onclick="newPuz('${t}')">Neues Rätsel</button></div>
+<div class="fb" id="fb"></div>
+<div id="aid" style="margin-top:8px"></div></div>`;
+$("#ck").onclick=check;$("#a").onkeydown=e=>{if(e.key=="Enter")check()};
+if($("#hi"))$("#hi").onclick=()=>{hinted=true;$("#aid").innerHTML=cur.t=="crack"?`<p class="sub">Zähle die Buchstaben: Wenn <b>${mostFreq(tx)}</b> am häufigsten vorkommt und das ein E sein könnte, ist der Schlüssel ${((A.indexOf(mostFreq(tx))-4)+26)%26}.</p>`:`<p class="sub">Gehe jeden Buchstaben ${k} Stellen im Alphabet zurück.</p>${strip("",k)}`}}
+function mostFreq(t){const c={};for(const ch of t.replace(/ /g,""))c[ch]=(c[ch]||0)+1;return Object.keys(c).sort((a,b)=>c[b]-c[a])[0]}
+let doneP=false;
+function check(){const a=$("#a").value,ok=cur.t=="key"?a.trim()==cur.sol:norm(a)==cur.sol,f=$("#fb");
+if(ok){f.className="fb ok";f.textContent="Richtig! ✓";if(!doneP){S.c5++;doneP=true;save()}$("#ck").disabled=true;setTimeout(()=>{doneP=false},0)}
+else{f.className="fb bad";f.textContent="Noch nicht ganz – versuche es noch einmal."}}
+
+const QS=[
+["Was ist der Klartext?",["Der ursprüngliche, lesbare Text","Der verschlüsselte Text","Die Zahl der Verschiebung","Die Verschlüsselungsvorschrift"],0],
+["Was ist der Geheimtext?",["Der Text vor dem Verschlüsseln","Das Ergebnis des Verschlüsselns","Der geheime Schlüssel","Ein Passwort"],1],
+["Was ist beim Caesar-Code der Schlüssel?",["Der Klartext","Das Alphabet","Die Zahl, um die verschoben wird","Der Geheimtext"],2],
+["Was ist ein Algorithmus?",["Eine Vorschrift, wie ver- und entschlüsselt wird","Ein geheimes Wort","Ein unlesbarer Text","Eine Zahl zwischen 1 und 25"],0],
+["Welcher Begriff passt zu „KHOOR“ (aus HELLO mit Schlüssel 3)?",["Klartext","Schlüssel","Algorithmus","Geheimtext"],3],
+["„Verschiebe jeden Buchstaben um k Stellen nach rechts“ ist …",["der Klartext","der Algorithmus","der Geheimtext","der Schlüssel"],1],
+["Wer sollte den Schlüssel kennen?",["Alle Personen","Nur Sender und Empfänger","Nur der Sender","Niemand"],1],
+["Wie entschlüsselt man mit Schlüssel 5?",["Jeden Buchstaben 5 Stellen zurückschieben","Jeden Buchstaben 5 Stellen weiterschieben","Das Alphabet umdrehen","Den Text rückwärts lesen"],0],
+["„GEHEIMNIS“ vor dem Verschlüsseln nennt man …",["Geheimtext","Schlüssel","Klartext","Algorithmus"],2]];
+let qi=0,order=[];
+function quiz(){if(!order.length)order=QS.map((_,i)=>i).sort(()=>Math.random()-.5);showQ()}
+function showQ(){
+const [q,o,c]=QS[order[qi%order.length]];const opts=o.map((t,i)=>[t,i==c]).sort(()=>Math.random()-.5);
+$("#m").innerHTML=`<div class="card"><h2>Begriffe-Quiz</h2><p class="sub">Klartext, Geheimtext, Schlüssel, Algorithmus – erkläre sie richtig.</p><p><b>${q}</b></p>
+${opts.map(([t,r],i)=>`<button class="opt" data-r="${r?1:0}">${t}</button>`).join("")}<div class="fb" id="fb"></div><div id="nx"></div></div>`;
+let ans=false;document.querySelectorAll(".opt").forEach(b=>b.onclick=()=>{if(ans)return;ans=true;const r=b.dataset.r=="1";
+document.querySelectorAll(".opt").forEach(x=>{if(x.dataset.r=="1")x.classList.add("r")});if(!r)b.classList.add("f");
+$("#fb").className="fb "+(r?"ok":"bad");$("#fb").textContent=r?"Richtig! ✓":"Leider falsch. Die richtige Antwort ist grün markiert.";
+if(r){S.c6++;save()}$("#nx").innerHTML=`<button class="btn" id="n">Nächste Frage</button>`;$("#n").onclick=()=>{qi++;showQ()}})}
+paint();go(0);
+</script></body></html>
