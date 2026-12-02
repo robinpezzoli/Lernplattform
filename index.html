@@ -1,4 +1,3 @@
-```html
 <!DOCTYPE html>
 <html lang="de">
 <head>
@@ -17,13 +16,15 @@
             --text: #354f52;
         }
 
-        * { box-sizing: border-box; }
+        * {
+            box-sizing: border-box;
+        }
 
         body {
             margin: 0;
             padding: 20px;
             font-family: "Courier New", Courier, monospace;
-            background: var(--cream);
+            background: #228B22;
             color: var(--text);
             overflow-x: hidden;
         }
@@ -78,7 +79,9 @@
             z-index: 2;
         }
 
-        .bereich { margin-bottom: 26px; }
+        .bereich {
+            margin-bottom: 26px;
+        }
 
         .bereich h2 {
             margin: 0 0 12px;
@@ -140,96 +143,32 @@
             margin: 30px auto 0;
             padding: 14px;
             text-align: center;
-            color: var(--forest);
+            color: white;
             font-size: 0.85rem;
             position: relative;
             z-index: 2;
         }
 
-        /* ZIEGEN UND PFLANZEN */
-
-        #ziegenWiese {
-            position: fixed;
-            inset: 0;
-            z-index: 1;
-            overflow: hidden;
-            pointer-events: none;
-        }
-
-        .ziege {
-            position: absolute;
-            font-size: 2.5rem;
-            line-height: 1;
-            transition: left 3s ease-in-out, top 3s ease-in-out;
-            transform-origin: center;
-            will-change: left, top;
-            filter: drop-shadow(1px 2px 2px rgba(0,0,0,0.12));
-        }
-
-        .ziege.geht { animation: laufen 0.35s infinite alternate; }
-        .ziege.frisst { animation: kauen 0.5s infinite alternate; }
-        .ziege.umgedreht { transform: scaleX(-1); }
-
-        @keyframes laufen {
-            from { margin-top: -2px; }
-            to { margin-top: 3px; }
-        }
-
-        @keyframes kauen {
-            from { transform: scale(1) rotate(-3deg); }
-            to { transform: scale(1.12) rotate(3deg); }
-        }
-
-        .pflanze {
-            position: absolute;
-            font-size: 1.8rem;
-            opacity: 0.85;
-            transition: opacity 0.5s, transform 0.5s;
-            animation: pflanzenWachsen 2s ease-in-out infinite alternate;
-        }
-
-        .pflanze.verschwindet {
-            opacity: 0;
-            transform: scale(0.1);
-        }
-
-        @keyframes pflanzenWachsen {
-            from { transform: scale(0.9) rotate(-5deg); }
-            to { transform: scale(1.08) rotate(5deg); }
-        }
-
-        .pflanze-neu { animation: neuWachsen 2s ease-out; }
-
-        @keyframes neuWachsen {
-            from { opacity: 0; transform: scale(0); }
-            to { opacity: 0.85; transform: scale(1); }
-        }
-
-        .fress-text {
-            position: absolute;
-            font-size: 1rem;
-            animation: fressBlase 1.5s forwards;
-        }
-
-        @keyframes fressBlase {
-            0% { opacity: 0; transform: translateY(5px); }
-            30% { opacity: 1; }
-            100% { opacity: 0; transform: translateY(-20px); }
-        }
-
         @media (max-width: 1100px) {
-            .app-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+            .app-grid {
+                grid-template-columns: repeat(5, minmax(0, 1fr));
+            }
         }
 
         @media (max-width: 650px) {
-            body { padding: 12px; }
-            .app-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-            .ziege { font-size: 2rem; }
-            .pflanze { font-size: 1.4rem; }
+            body {
+                padding: 12px;
+            }
+
+            .app-grid {
+                grid-template-columns: repeat(3, minmax(0, 1fr));
+            }
         }
 
         @media (max-width: 380px) {
-            .app-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+            .app-grid {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
         }
 
         /* LOGIN-FENSTER */
@@ -262,7 +201,9 @@
             font-size: 1.3rem;
         }
 
-        .modal-inhalt p { font-size: 0.9rem; }
+        .modal-inhalt p {
+            font-size: 0.9rem;
+        }
 
         .modal-inhalt input {
             width: 100%;
@@ -274,7 +215,9 @@
             font-size: 1rem;
         }
 
-        .modal-inhalt input:focus { outline: 2px solid var(--sage); }
+        .modal-inhalt input:focus {
+            outline: 2px solid var(--sage);
+        }
 
         .modal-inhalt button {
             margin: 5px;
@@ -287,23 +230,19 @@
             cursor: pointer;
         }
 
-        .modal-inhalt button:hover { background: var(--deep); }
+        .modal-inhalt button:hover {
+            background: var(--deep);
+        }
 
         #fehler {
             min-height: 20px;
             color: #b33a3a;
             font-weight: bold;
         }
-
-        @media (prefers-reduced-motion: reduce) {
-            .ziege, .pflanze { animation: none !important; }
-        }
     </style>
 </head>
 
 <body>
-
-<div id="ziegenWiese" aria-hidden="true"></div>
 
 <header>
     <h1>💡 Hirntraining 🧠</h1>
@@ -346,7 +285,6 @@
                 <span>Rechnen mit Geld</span>
             </a>
 
-            <!-- UFO ESCAPE -->
             <a class="app-card" href="ufo-escape.html">
                 <div class="app-icon">🛸</div>
                 <h3>UFO Escape</h3>
@@ -374,7 +312,6 @@
                 <span>Die Schweiz im Wandel</span>
             </a>
 
-            <!-- NEU: KOSMOS-LABOR -->
             <a class="app-card" href="kosmos-labor.html">
                 <div class="app-icon">🔭</div>
                 <h3>Kosmos-Labor</h3>
@@ -407,7 +344,7 @@
                 <h3>Internet Game</h3>
                 <span>Spielerisch das Internet entdecken</span>
             </a>
-            
+
             <a class="app-card" href="ceasar.html">
                 <div class="app-icon">🔐</div>
                 <h3>Caesar</h3>
@@ -466,207 +403,6 @@
 </div>
 
 <script>
-    /* ZIEGEN UND PFLANZEN */
-
-    const wiese = document.getElementById("ziegenWiese");
-    const pflanzenArten = ["🍀", "☘️", "🌿", "🌱"];
-
-    const ziegen = [];
-    const pflanzen = [];
-
-    const ANZAHL_ZIEGEN = 2;
-    const ANZAHL_PFLANZEN = 12;
-
-    function zufall(min, max) {
-        return Math.random() * (max - min) + min;
-    }
-
-    function neuePosition() {
-        const rand = 45;
-
-        return {
-            x: zufall(rand, Math.max(rand + 1, window.innerWidth - rand)),
-            y: zufall(100, Math.max(110, window.innerHeight - 70))
-        };
-    }
-
-    function pflanzeErstellen() {
-        const pflanze = document.createElement("div");
-
-        pflanze.className = "pflanze";
-        pflanze.textContent =
-            pflanzenArten[Math.floor(Math.random() * pflanzenArten.length)];
-
-        const pos = neuePosition();
-
-        pflanze.style.left = pos.x + "px";
-        pflanze.style.top = pos.y + "px";
-
-        wiese.appendChild(pflanze);
-
-        const daten = {
-            element: pflanze,
-            x: pos.x,
-            y: pos.y,
-            verfuegbar: true
-        };
-
-        pflanzen.push(daten);
-        return daten;
-    }
-
-    function ziegeErstellen(index) {
-        const ziege = document.createElement("div");
-
-        ziege.className = "ziege geht";
-        ziege.textContent = "🐐";
-
-        const pos = neuePosition();
-
-        ziege.style.left = pos.x + "px";
-        ziege.style.top = pos.y + "px";
-
-        wiese.appendChild(ziege);
-
-        return {
-            element: ziege,
-            x: pos.x,
-            y: pos.y,
-            beschaeftigt: false,
-            index: index
-        };
-    }
-
-    function findePflanze(ziege) {
-        const verfuegbare = pflanzen.filter(p => p.verfuegbar);
-
-        if (verfuegbare.length === 0) return null;
-
-        verfuegbare.sort((a, b) => {
-            const da = Math.hypot(a.x - ziege.x, a.y - ziege.y);
-            const db = Math.hypot(b.x - ziege.x, b.y - ziege.y);
-            return da - db;
-        });
-
-        return verfuegbare[0];
-    }
-
-    function bewegeZiege(ziege, x, y) {
-        const element = ziege.element;
-
-        element.classList.remove("frisst");
-        element.classList.add("geht");
-
-        const blickNachRechts = x >= ziege.x;
-
-        element.style.transform = blickNachRechts
-            ? "scaleX(1)"
-            : "scaleX(-1)";
-
-        element.style.left = x + "px";
-        element.style.top = y + "px";
-
-        const entfernung = Math.hypot(x - ziege.x, y - ziege.y);
-        const dauer = Math.max(1500, entfernung * 7);
-
-        ziege.x = x;
-        ziege.y = y;
-
-        return dauer;
-    }
-
-    function frisstZiege(ziege, pflanze) {
-        ziege.element.classList.remove("geht");
-        ziege.element.classList.add("frisst");
-
-        pflanze.verfuegbar = false;
-        pflanze.element.classList.add("verschwindet");
-
-        const blase = document.createElement("div");
-        blase.className = "fress-text";
-        blase.textContent = "😋";
-        blase.style.left = ziege.x + "px";
-        blase.style.top = (ziege.y - 25) + "px";
-
-        wiese.appendChild(blase);
-
-        setTimeout(() => blase.remove(), 1600);
-
-        const wartezeit = zufall(120000, 240000);
-
-        setTimeout(() => {
-            pflanze.element.remove();
-
-            const index = pflanzen.indexOf(pflanze);
-            if (index !== -1) {
-                pflanzen.splice(index, 1);
-            }
-
-            pflanzeErstellen();
-        }, wartezeit);
-
-        setTimeout(() => {
-            ziege.element.classList.remove("frisst");
-            ziege.element.classList.add("geht");
-            ziege.beschaeftigt = false;
-            ziegeWeiter(ziege);
-        }, zufall(2500, 4500));
-    }
-
-    function ziegeWeiter(ziege) {
-        if (ziege.beschaeftigt) return;
-
-        ziege.beschaeftigt = true;
-
-        const pflanze = findePflanze(ziege);
-
-        if (pflanze) {
-            pflanze.verfuegbar = false;
-
-            const zielX = pflanze.x;
-            const zielY = pflanze.y;
-
-            const dauer = bewegeZiege(ziege, zielX, zielY);
-
-            setTimeout(() => {
-                frisstZiege(ziege, pflanze);
-            }, dauer + 300);
-
-        } else {
-            const pos = neuePosition();
-            const dauer = bewegeZiege(ziege, pos.x, pos.y);
-
-            setTimeout(() => {
-                ziege.beschaeftigt = false;
-                ziegeWeiter(ziege);
-            }, dauer + 1000);
-        }
-    }
-
-    function starteZiegenWiese() {
-        for (let i = 0; i < ANZAHL_PFLANZEN; i++) {
-            pflanzeErstellen();
-        }
-
-        for (let i = 0; i < ANZAHL_ZIEGEN; i++) {
-            const ziege = ziegeErstellen(i);
-            ziegen.push(ziege);
-
-            setTimeout(() => {
-                ziegeWeiter(ziege);
-            }, i * 1800);
-        }
-    }
-
-    starteZiegenWiese();
-
-    window.addEventListener("resize", () => {
-        ziegen.forEach(ziege => {
-            ziege.x = Math.min(ziege.x, window.innerWidth - 50);
-            ziege.y = Math.min(ziege.y, window.innerHeight - 50);
-        });
-    });
-
     /* LEHRPERSONEN-LOGIN */
 
     function oeffneLehrerLogin() {
@@ -701,4 +437,3 @@
 
 </body>
 </html>
-```
