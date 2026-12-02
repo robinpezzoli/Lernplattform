@@ -415,3 +415,111 @@
 
             <a class="app-card" href="netiquette.html">
                 <div class="app-icon">💬</div>
+                <h3>Netiquette</h3>
+                <span>Respektvoll kommunizieren im Internet</span>
+            </a>
+
+            <a class="app-card" href="urheberrecht.html">
+                <div class="app-icon">©️</div>
+                <h3>Urheberrecht</h3>
+                <span>Bilder, Texte und Musik richtig verwenden</span>
+            </a>
+
+            <a class="app-card" href="internet_game.html">
+                <div class="app-icon">🌐</div>
+                <h3>Internet Game</h3>
+                <span>Spielerisch das Internet entdecken</span>
+            </a>
+
+            <a class="app-card" href="ceasar.html">
+                <div class="app-icon">🔐</div>
+                <h3>Caesar</h3>
+                <span>Verschlüsseln und entschlüsseln</span>
+            </a>
+
+            <a class="app-card" href="binar.html">
+                <div class="app-icon">🔟</div>
+                <h3>Binärcode</h3>
+                <span>Rechnen wie Computer</span>
+            </a>
+
+        </div>
+    </section>
+
+    <!-- BEWEGUNG UND SPORT -->
+    <section class="bereich">
+        <h2>🤸🏽‍♀️ Bewegung und Sport</h2>
+
+        <div class="app-grid">
+
+            <a class="app-card" href="activdispens.html">
+                <div class="app-icon">🏃</div>
+                <h3>Activdispens</h3>
+                <span>Bewegung und Sport trotz Einschränkungen</span>
+            </a>
+
+        </div>
+    </section>
+
+</main>
+
+<footer>
+    🌱 Denken. Üben. Lernen. Wachsen. 🌱
+</footer>
+
+<!-- LOGIN-FENSTER -->
+<div class="modal" id="lehrerModal">
+    <div class="modal-inhalt">
+        <h2>🔐 Lehrpersonenbereich</h2>
+        <p>Bitte Passwort eingeben:</p>
+
+        <input
+            type="password"
+            id="lehrerPasswort"
+            placeholder="Passwort"
+            autocomplete="off"
+            onkeydown="if(event.key === 'Enter') pruefePasswort()"
+        >
+
+        <p id="fehler"></p>
+
+        <button onclick="pruefePasswort()">Anmelden →</button>
+        <button class="sekundaer" onclick="schliesseLehrerLogin()">Abbrechen</button>
+    </div>
+</div>
+
+<script>
+    /* LEHRPERSONEN-LOGIN */
+
+    function oeffneLehrerLogin() {
+        document.getElementById("lehrerModal").style.display = "flex";
+        document.getElementById("lehrerPasswort").focus();
+    }
+
+    function schliesseLehrerLogin() {
+        document.getElementById("lehrerModal").style.display = "none";
+        document.getElementById("lehrerPasswort").value = "";
+        document.getElementById("fehler").textContent = "";
+    }
+
+    function pruefePasswort() {
+        const passwort =
+            document.getElementById("lehrerPasswort").value;
+
+        if (passwort === "fedpol") {
+            window.location.href = "index_lp.html";
+        } else {
+            document.getElementById("fehler").textContent =
+                "❌ Falsches Passwort. Bitte nochmals versuchen!";
+        }
+    }
+
+    document.getElementById("lehrerModal").addEventListener("click", function(event) {
+        if (event.target === this) {
+            schliesseLehrerLogin();
+        }
+    });
+</script>
+
+</body>
+</html>
