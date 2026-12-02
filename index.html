@@ -3,109 +3,164 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>💡 Hirntraining 🧠</title>
+    <title>💡 Hirntraining 🧠 – Oberstufe Bühler-Gais</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
 
     <style>
+        /* Farben aus dem Logo der Oberstufe Bühler-Gais */
         :root {
-            --forest: #52796f;
-            --deep: #354f52;
-            --grun: #295f4e;
-            --sage: #84a98c;
-            --mint: #cadfd3;
-            --pastel: #e8f3ec;
-            --cream: #f8f8ef;
-            --text: #354f52;
+            --navy: #1f4080;
+            --navy-dark: #162f60;
+            --blau: #6cb7e6;
+            --blau-hell: #e9f4fb;
+            --lime: #cfdc3a;
+            --lime-hell: #f4f8cf;
+            --schwarz: #000;
+            --text: #111;
+            --grau: #5a6372;
+            --linie: #d9e2ec;
         }
 
-        * {
-            box-sizing: border-box;
-        }
+        * { box-sizing: border-box; }
 
         body {
             margin: 0;
             padding: 20px;
-            font-family: "Courier New", Courier, monospace;
-            background: #228B22;
+            font-family: "Barlow", "Helvetica Neue", Arial, sans-serif;
+            background: #fff;
             color: var(--text);
             overflow-x: hidden;
         }
 
         header {
             max-width: 1400px;
-            margin: 0 auto 24px;
-            padding: 18px;
-            text-align: center;
-            background: var(--pastel);
-            border: 2px solid var(--mint);
-            border-radius: 18px;
+            margin: 0 auto 28px;
+            padding: 22px 26px;
+            display: flex;
+            align-items: center;
+            gap: 28px;
+            background: #fff;
+            border-bottom: 4px solid var(--navy);
+        }
+
+        /* Logo-Form aus Dreiecken */
+        .logo-form {
             position: relative;
-            z-index: 2;
+            flex: 0 0 auto;
+            width: 96px;
+            height: 96px;
+        }
+
+        .logo-form i {
+            position: absolute;
+            display: block;
+        }
+
+        .logo-form .t1 {
+            left: 0; top: 0;
+            width: 56px; height: 56px;
+            background: var(--navy);
+            clip-path: polygon(0 0, 100% 100%, 0 100%);
+        }
+
+        .logo-form .t2 {
+            left: 30px; top: 14px;
+            width: 66px; height: 44px;
+            background: repeating-linear-gradient(-45deg, var(--blau) 0 2px, transparent 2px 5px);
+            clip-path: polygon(0 0, 100% 0, 0 100%);
+        }
+
+        .logo-form .t3 {
+            left: 20px; top: 50px;
+            width: 50px; height: 46px;
+            background: var(--lime);
+            clip-path: polygon(0 0, 100% 0, 0 100%);
+        }
+
+        .kopf-text { flex: 1; min-width: 0; }
+
+        .schule {
+            margin: 0;
+            font-size: 1rem;
+            font-weight: 500;
+            color: var(--grau);
         }
 
         header h1 {
-            margin: 5px 0;
-            color: var(--deep);
-            font-size: clamp(1.7rem, 4vw, 2.6rem);
+            margin: 2px 0 4px;
+            color: var(--schwarz);
+            font-weight: 600;
+            font-size: clamp(1.8rem, 4.4vw, 3rem);
+            line-height: 1.1;
         }
 
-        header p {
-            margin: 8px 0;
-            font-size: 0.95rem;
+        header p.untertitel {
+            margin: 0;
+            font-size: 1.05rem;
+            color: var(--text);
         }
 
         .lehrer-button {
-            display: inline-block;
-            margin-top: 12px;
-            padding: 9px 15px;
-            border: 2px solid var(--grun);
-            border-radius: 12px;
-            background: var(--grun);
-            color: white;
+            flex: 0 0 auto;
+            padding: 10px 18px;
+            border: 2px solid var(--navy);
+            border-radius: 0;
+            background: var(--navy);
+            color: #fff;
             font-family: inherit;
-            font-size: 0.85rem;
-            font-weight: bold;
+            font-size: 0.95rem;
+            font-weight: 600;
             cursor: pointer;
             transition: 0.2s;
         }
 
-        .lehrer-button:hover {
-            background: var(--deep);
-            transform: translateY(-2px);
+        .lehrer-button:hover,
+        .lehrer-button:focus-visible {
+            background: #fff;
+            color: var(--navy);
         }
 
-        main {
-            max-width: 1400px;
-            margin: 0 auto;
-            position: relative;
-            z-index: 2;
-        }
+        main { max-width: 1400px; margin: 0 auto; }
 
-        .bereich {
-            margin-bottom: 26px;
-        }
+        .bereich { margin-bottom: 30px; }
 
         .bereich h2 {
-            margin: 0 0 12px;
-            padding: 9px 13px;
-            border-radius: 12px;
-            background: var(--mint);
-            color: var(--deep);
-            font-size: 1.15rem;
+            margin: 0 0 14px;
+            padding: 8px 14px 8px 40px;
+            position: relative;
+            background: var(--blau-hell);
+            color: var(--navy);
+            font-size: 1.25rem;
+            font-weight: 600;
+        }
+
+        /* kleines Dreieck vor jedem Fachbereich */
+        .bereich h2::before {
+            content: "";
+            position: absolute;
+            left: 12px; top: 50%;
+            width: 16px; height: 16px;
+            transform: translateY(-50%);
+            background: var(--lime);
+            clip-path: polygon(0 0, 100% 0, 0 100%);
         }
 
         .app-grid {
             display: grid;
             grid-template-columns: repeat(10, minmax(0, 1fr));
-            gap: 9px;
+            gap: 10px;
         }
 
         .app-card {
             min-width: 0;
-            padding: 10px 5px;
+            padding: 12px 6px;
             text-align: center;
-            background: white;
-            border: 2px solid var(--mint);
-            border-radius: 12px;
+            background: #fff;
+            border: 2px solid var(--linie);
+            border-radius: 0;
             text-decoration: none;
             color: var(--text);
             transition: 0.2s;
@@ -114,72 +169,83 @@
             align-items: center;
             justify-content: space-between;
             gap: 7px;
+            position: relative;
+            overflow: hidden;
         }
 
-        .app-card:hover {
-            background: var(--pastel);
-            border-color: var(--grun);
+        /* Dreieck-Ecke als Hover-Akzent */
+        .app-card::after {
+            content: "";
+            position: absolute;
+            right: 0; top: 0;
+            width: 18px; height: 18px;
+            background: var(--lime);
+            clip-path: polygon(0 0, 100% 0, 100% 100%);
+            opacity: 0;
+            transition: 0.2s;
+        }
+
+        .app-card:hover,
+        .app-card:focus-visible {
+            border-color: var(--navy);
+            background: var(--blau-hell);
             transform: translateY(-3px);
         }
 
-        .app-icon {
-            font-size: 1.7rem;
-            line-height: 1.2;
-        }
+        .app-card:hover::after,
+        .app-card:focus-visible::after { opacity: 1; }
+
+        .app-icon { font-size: 1.7rem; line-height: 1.2; }
 
         .app-card h3 {
             margin: 0;
-            font-size: 0.75rem;
+            font-size: 0.85rem;
+            font-weight: 700;
             line-height: 1.25;
+            color: var(--navy);
             overflow-wrap: anywhere;
         }
 
         .app-card span {
-            font-size: 0.65rem;
-            line-height: 1.2;
+            font-size: 0.75rem;
+            line-height: 1.25;
+            color: var(--grau);
         }
 
         footer {
             max-width: 1400px;
-            margin: 30px auto 0;
-            padding: 14px;
+            margin: 36px auto 0;
+            padding: 16px;
             text-align: center;
-            color: white;
-            font-size: 0.85rem;
-            position: relative;
-            z-index: 2;
+            background: var(--navy);
+            color: #fff;
+            font-size: 0.95rem;
+            font-weight: 500;
+            border-bottom: 6px solid var(--lime);
         }
 
         @media (max-width: 1100px) {
-            .app-grid {
-                grid-template-columns: repeat(5, minmax(0, 1fr));
-            }
+            .app-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); }
         }
 
-        @media (max-width: 650px) {
-            body {
-                padding: 12px;
-            }
-
-            .app-grid {
-                grid-template-columns: repeat(3, minmax(0, 1fr));
-            }
+        @media (max-width: 700px) {
+            body { padding: 12px; }
+            header { flex-wrap: wrap; gap: 16px; padding: 16px 8px; }
+            .logo-form { width: 72px; height: 72px; transform: scale(0.75); transform-origin: top left; margin-bottom: -24px; }
+            .app-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
         }
 
-        @media (max-width: 380px) {
-            .app-grid {
-                grid-template-columns: repeat(2, minmax(0, 1fr));
-            }
+        @media (max-width: 400px) {
+            .app-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
         }
 
         /* LOGIN-FENSTER */
-
         .modal {
             display: none;
             position: fixed;
             z-index: 1000;
             inset: 0;
-            background: rgba(30, 50, 45, 0.6);
+            background: rgba(22, 47, 96, 0.65);
             align-items: center;
             justify-content: center;
             padding: 20px;
@@ -188,57 +254,69 @@
         .modal-inhalt {
             width: 100%;
             max-width: 380px;
-            padding: 25px;
+            padding: 26px;
             text-align: center;
-            background: var(--cream);
-            border: 3px solid var(--sage);
-            border-radius: 18px;
-            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.2);
+            background: #fff;
+            border-top: 8px solid var(--lime);
+            border-left: 3px solid var(--navy);
+            border-right: 3px solid var(--navy);
+            border-bottom: 3px solid var(--navy);
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.25);
         }
 
         .modal-inhalt h2 {
             margin-top: 0;
-            color: var(--deep);
-            font-size: 1.3rem;
+            color: var(--navy);
+            font-size: 1.4rem;
         }
 
-        .modal-inhalt p {
-            font-size: 0.9rem;
-        }
+        .modal-inhalt p { font-size: 1rem; }
 
         .modal-inhalt input {
             width: 100%;
             padding: 11px;
             margin: 10px 0;
-            border: 2px solid var(--mint);
-            border-radius: 9px;
+            border: 2px solid var(--linie);
+            border-radius: 0;
             font-family: inherit;
             font-size: 1rem;
         }
 
         .modal-inhalt input:focus {
-            outline: 2px solid var(--sage);
+            outline: none;
+            border-color: var(--navy);
         }
 
         .modal-inhalt button {
             margin: 5px;
-            padding: 9px 14px;
-            border: none;
-            border-radius: 9px;
-            background: var(--grun);
-            color: white;
+            padding: 10px 16px;
+            border: 2px solid var(--navy);
+            border-radius: 0;
+            background: var(--navy);
+            color: #fff;
             font-family: inherit;
+            font-size: 0.95rem;
+            font-weight: 600;
             cursor: pointer;
         }
 
-        .modal-inhalt button:hover {
-            background: var(--deep);
+        .modal-inhalt button:hover { background: var(--navy-dark); }
+
+        .modal-inhalt button.sekundaer {
+            background: #fff;
+            color: var(--navy);
         }
 
+        .modal-inhalt button.sekundaer:hover { background: var(--blau-hell); }
+
         #fehler {
-            min-height: 20px;
-            color: #b33a3a;
-            font-weight: bold;
+            min-height: 22px;
+            color: #b3261e;
+            font-weight: 600;
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            * { transition: none !important; }
         }
     </style>
 </head>
@@ -246,8 +324,15 @@
 <body>
 
 <header>
-    <h1>💡 Hirntraining 🧠</h1>
-    <p>Denken, entdecken, üben und wachsen! 🌱</p>
+    <div class="logo-form" aria-hidden="true">
+        <i class="t1"></i><i class="t2"></i><i class="t3"></i>
+    </div>
+
+    <div class="kopf-text">
+        <p class="schule">Oberstufe Bühler-Gais</p>
+        <h1>💡 Hirntraining 🧠</h1>
+        <p class="untertitel">Denken, entdecken, üben und wachsen! 🌱</p>
+    </div>
 
     <button class="lehrer-button" onclick="oeffneLehrerLogin()">
         🔐 Für Lehrpersonen
@@ -330,111 +415,3 @@
 
             <a class="app-card" href="netiquette.html">
                 <div class="app-icon">💬</div>
-                <h3>Netiquette</h3>
-                <span>Respektvoll kommunizieren im Internet</span>
-            </a>
-
-            <a class="app-card" href="urheberrecht.html">
-                <div class="app-icon">©️</div>
-                <h3>Urheberrecht</h3>
-                <span>Bilder, Texte und Musik richtig verwenden</span>
-            </a>
-
-            <a class="app-card" href="internet_game.html">
-                <div class="app-icon">🌐</div>
-                <h3>Internet Game</h3>
-                <span>Spielerisch das Internet entdecken</span>
-            </a>
-
-            <a class="app-card" href="ceasar.html">
-                <div class="app-icon">🔐</div>
-                <h3>Caesar</h3>
-                <span>Verschlüsseln und entschlüsseln</span>
-            </a>
-
-            <a class="app-card" href="binar.html">
-                <div class="app-icon">🔟</div>
-                <h3>Binärcode</h3>
-                <span>Rechnen wie Computer</span>
-            </a>
-
-        </div>
-    </section>
-
-    <!-- BEWEGUNG UND SPORT -->
-    <section class="bereich">
-        <h2>🤸🏽‍♀️ Bewegung und Sport</h2>
-
-        <div class="app-grid">
-
-            <a class="app-card" href="activdispens.html">
-                <div class="app-icon">🏃</div>
-                <h3>Activdispens</h3>
-                <span>Bewegung und Sport trotz Einschränkungen</span>
-            </a>
-
-        </div>
-    </section>
-
-</main>
-
-<footer>
-    🌱 Denken. Üben. Lernen. Wachsen. 🌱
-</footer>
-
-<!-- LOGIN-FENSTER -->
-<div class="modal" id="lehrerModal">
-    <div class="modal-inhalt">
-        <h2>🔐 Lehrpersonenbereich</h2>
-        <p>Bitte Passwort eingeben:</p>
-
-        <input
-            type="password"
-            id="lehrerPasswort"
-            placeholder="Passwort"
-            autocomplete="off"
-            onkeydown="if(event.key === 'Enter') pruefePasswort()"
-        >
-
-        <p id="fehler"></p>
-
-        <button onclick="pruefePasswort()">Anmelden →</button>
-        <button onclick="schliesseLehrerLogin()">Abbrechen</button>
-    </div>
-</div>
-
-<script>
-    /* LEHRPERSONEN-LOGIN */
-
-    function oeffneLehrerLogin() {
-        document.getElementById("lehrerModal").style.display = "flex";
-        document.getElementById("lehrerPasswort").focus();
-    }
-
-    function schliesseLehrerLogin() {
-        document.getElementById("lehrerModal").style.display = "none";
-        document.getElementById("lehrerPasswort").value = "";
-        document.getElementById("fehler").textContent = "";
-    }
-
-    function pruefePasswort() {
-        const passwort =
-            document.getElementById("lehrerPasswort").value;
-
-        if (passwort === "fedpol") {
-            window.location.href = "index_lp.html";
-        } else {
-            document.getElementById("fehler").textContent =
-                "❌ Falsches Passwort. Bitte nochmals versuchen!";
-        }
-    }
-
-    document.getElementById("lehrerModal").addEventListener("click", function(event) {
-        if (event.target === this) {
-            schliesseLehrerLogin();
-        }
-    });
-</script>
-
-</body>
-</html>
