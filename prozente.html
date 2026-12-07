@@ -1,0 +1,722 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <title>ProzentLabor – Prozente visuell verstehen und üben</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --surface-soft: #f1f5f9;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --muted: #475569;
+      --subtle: #64748b;
+      --sky: #0284c7;
+      --sky-dark: #0369a1;
+      --sky-soft: #f0f9ff;
+      --sky-border: #bae6fd;
+      --emerald-bg: #ecfdf5;
+      --emerald-border: #a7f3d0;
+      --emerald-text: #065f46;
+      --amber-bg: #fffbeb;
+      --amber-border: #fde68a;
+      --amber-text: #92400e;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: var(--sans);
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+    .mono { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+    button, input { font-family: inherit; }
+    header {
+      position: sticky; top: 0; z-index: 30;
+      background: rgba(255,255,255,0.96);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--border);
+    }
+    .header-inner {
+      max-width: 1200px; margin: 0 auto; padding: 0 16px; height: 60px;
+      display: flex; align-items: center; justify-content: space-between; gap: 16px;
+    }
+    .brand {
+      font-weight: 800; font-size: 18px; letter-spacing: -0.02em;
+      background: none; border: none; color: var(--text); cursor: pointer; padding: 4px 0;
+      white-space: nowrap;
+    }
+    nav { display: flex; align-items: center; gap: 16px; }
+    .nav-btn {
+      background: none; border: none; border-bottom: 2px solid transparent;
+      padding: 6px 2px; font-size: 14px; font-weight: 500; color: var(--muted);
+      cursor: pointer; white-space: nowrap;
+    }
+    .nav-btn.active { border-bottom-color: var(--sky); color: var(--text); font-weight: 700; }
+    .container { max-width: 1200px; margin: 0 auto; padding: 24px 16px 48px; }
+    .page-head {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 16px;
+      border-bottom: 1px solid var(--border); padding-bottom: 18px; margin-bottom: 24px;
+    }
+    h1 { margin: 0; font-size: clamp(24px, 3vw, 34px); letter-spacing: -0.02em; line-height: 1.15; }
+    h2 { margin: 0; font-size: 20px; letter-spacing: -0.01em; }
+    h3 { margin: 0; font-size: 15px; }
+    .lead { margin: 8px 0 0; color: var(--muted); max-width: 660px; font-size: 15px; }
+    .legend { display: flex; flex-wrap: wrap; gap: 16px; font-size: 12px; color: var(--muted); }
+    .legend-item { display: inline-flex; align-items: center; gap: 6px; }
+    .swatch { width: 13px; height: 13px; border-radius: 3px; display: inline-block; }
+    .swatch-blue { background: var(--sky); }
+    .swatch-gray { background: var(--surface-soft); border: 1px dashed #94a3b8; }
+
+    .grid-hero { display: grid; grid-template-columns: 1fr; gap: 24px; align-items: start; }
+    @media (min-width: 960px) { .grid-hero { grid-template-columns: 7fr 5fr; } }
+
+    .card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 20px;
+    }
+    @media (min-width: 640px) { .card { padding: 24px; } }
+
+    .seg-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding-bottom: 16px; border-bottom: 1px solid var(--surface-soft); }
+    .seg-btn {
+      min-height: 38px; padding: 6px 12px; border-radius: 8px; border: none;
+      font-size: 12px; font-weight: 600; cursor: pointer;
+      background: var(--surface-soft); color: #334155; white-space: nowrap;
+    }
+    .seg-btn.active { background: var(--sky); color: #ffffff; }
+
+    .object-split { display: grid; grid-template-columns: 1fr; gap: 20px; margin-top: 20px; align-items: center; }
+    @media (min-width: 700px) { .object-split { grid-template-columns: 7fr 5fr; } }
+
+    .svg-box {
+      background: var(--bg); border: 1px solid var(--border); border-radius: 12px;
+      padding: 16px; display: flex; flex-direction: column; align-items: center;
+    }
+    .svg-meta { width: 100%; display: flex; justify-content: space-between; font-size: 11px; color: var(--subtle); }
+    .stat-box { background: var(--bg); border: 1px solid var(--border); border-radius: 12px; padding: 14px; margin-top: 14px; }
+    .stat-row { display: flex; justify-content: space-between; align-items: baseline; font-size: 12px; color: var(--muted); padding: 4px 0; }
+    .stat-big { font-size: 24px; font-weight: 800; color: var(--sky-dark); }
+
+    .slider-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 10px; }
+    .slider-val { font-size: 28px; font-weight: 800; color: var(--sky); }
+    .slider-row { display: flex; align-items: center; gap: 10px; }
+    .step-btn {
+      width: 42px; height: 42px; border-radius: 10px; border: 1px solid var(--border);
+      background: var(--surface); font-size: 18px; font-weight: 700; cursor: pointer;
+      color: var(--text); flex-shrink: 0;
+    }
+    .step-btn:hover { background: var(--bg); }
+    input[type=range].p-range {
+      -webkit-appearance: none; appearance: none; width: 100%; height: 14px;
+      border-radius: 999px; outline: none; cursor: pointer; touch-action: pan-y;
+    }
+    input[type=range].p-range::-webkit-slider-thumb {
+      -webkit-appearance: none; appearance: none; width: 28px; height: 28px;
+      border-radius: 50%; background: #ffffff; border: 3px solid var(--sky);
+      box-shadow: 0 2px 8px rgba(15,23,42,0.2); cursor: grab;
+    }
+    .preset-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 14px; align-items: center; }
+
+    .scale-wrap { margin-top: 20px; padding-top: 18px; border-top: 1px solid var(--surface-soft); }
+    .scale-ticks { display: flex; justify-content: space-between; font-size: 11px; font-weight: 700; }
+    .scale-track {
+      position: relative; height: 34px; border-radius: 8px; background: var(--surface-soft);
+      border: 1px solid #cbd5e1; overflow: hidden; margin: 6px 0;
+    }
+    .scale-fill {
+      height: 100%; background: var(--sky); display: flex; align-items: center; justify-content: flex-end;
+      padding-right: 8px; color: #fff; font-size: 11px; font-weight: 700;
+    }
+    .scale-mark { position: absolute; top: 0; bottom: 0; width: 1px; background: rgba(15,23,42,0.16); }
+
+    /* Große 3-Schritt Proportionalität */
+    .dreisatz-grid { display: grid; grid-template-columns: 1fr; gap: 12px; margin-top: 18px; align-items: stretch; }
+    @media (min-width: 768px) { .dreisatz-grid { grid-template-columns: 1fr auto 1fr auto 1fr; } }
+    .ds-box {
+      background: var(--bg); border: 1px solid var(--border); border-radius: 14px;
+      padding: 18px; display: flex; flex-direction: column; justify-content: space-between;
+    }
+    .ds-box.highlight { background: var(--sky-soft); border: 2px solid #7dd3fc; }
+    .ds-eq { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin: 10px 0; font-size: 24px; font-weight: 800; }
+    .ds-op {
+      display: flex; align-items: center; justify-content: center;
+      font-size: 13px; font-weight: 700; color: var(--sky-dark);
+    }
+    .ds-badge {
+      background: var(--sky-soft); border: 1px solid var(--sky-border); border-radius: 8px;
+      padding: 4px 10px; white-space: nowrap;
+    }
+
+    .geo-grid { display: grid; grid-template-columns: 1fr; gap: 20px; margin-top: 24px; }
+    @media (min-width: 768px) { .geo-grid { grid-template-columns: repeat(3, 1fr); } }
+
+    .btn-primary {
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      min-height: 44px; padding: 10px 18px; border-radius: 10px; border: none;
+      background: var(--sky); color: #fff; font-weight: 700; font-size: 14px; cursor: pointer;
+    }
+    .btn-primary:hover { background: var(--sky-dark); }
+    .btn-outline {
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      min-height: 42px; padding: 8px 14px; border-radius: 10px; border: 1px solid #cbd5e1;
+      background: #fff; color: var(--text); font-weight: 600; font-size: 13px; cursor: pointer;
+    }
+    .btn-outline:hover { background: var(--bg); }
+
+    .choice-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-top: 18px; }
+    @media (min-width: 600px) { .choice-grid { grid-template-columns: repeat(4, 1fr); } }
+    .choice-btn {
+      min-height: 48px; padding: 12px; border-radius: 10px; border: 1px solid #cbd5e1;
+      background: #fff; font-size: 16px; font-weight: 600; cursor: pointer; color: var(--text);
+    }
+    .choice-btn.ok { background: var(--emerald-bg); border-color: #059669; color: var(--emerald-text); }
+    .choice-btn.bad { background: #fef2f2; border-color: #ef4444; color: #991b1b; }
+    .feedback { margin-top: 18px; padding: 16px; border-radius: 12px; border: 1px solid; }
+    .feedback.ok { background: var(--emerald-bg); border-color: var(--emerald-border); color: var(--emerald-text); }
+    .feedback.bad { background: var(--amber-bg); border-color: var(--amber-border); color: var(--amber-text); }
+
+    .hidden { display: none !important; }
+    .mt-6 { margin-top: 24px; }
+    footer {
+      border-top: 1px solid var(--border); background: #fff; padding: 18px 16px;
+      font-size: 12px; color: var(--subtle);
+    }
+    .footer-inner { max-width: 1200px; margin: 0 auto; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="header-inner">
+      <button class="brand" onclick="setPage('explorer')">ProzentLabor</button>
+      <nav>
+        <button class="nav-btn active" id="nav-explorer" onclick="setPage('explorer')">Entdecken</button>
+        <button class="nav-btn" id="nav-practice" onclick="setPage('practice')">Übungsseite</button>
+        <button class="nav-btn" id="nav-knowledge" onclick="setPage('knowledge')">Merkwissen</button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- SEITE 1: ENTDECKEN -->
+    <section id="page-explorer">
+      <div class="page-head">
+        <div>
+          <h1>Prozent heißt: Anteil am Ganzen</h1>
+          <p class="lead">Das ganze Objekt steht immer für <strong>100 %</strong>. Schiebe den Regler und sieh direkt, wie sich Anteil, Größe und Gewicht proportional mitverändern.</p>
+        </div>
+        <div class="legend">
+          <span class="legend-item"><span class="swatch swatch-blue"></span>Farbig = Dein Anteil</span>
+          <span class="legend-item"><span class="swatch swatch-gray"></span>Grau = Rest bis 100 %</span>
+        </div>
+      </div>
+
+      <div class="grid-hero">
+        <div class="card">
+          <div class="seg-bar" id="example-buttons"></div>
+          <div class="object-split">
+            <div class="svg-box">
+              <div class="svg-meta mono" id="obj-top-meta"></div>
+              <div id="obj-svg-container" style="width:100%;max-width:320px;margin:8px 0;"></div>
+              <div class="svg-meta mono" id="obj-bot-meta" style="max-width:280px;"></div>
+            </div>
+            <div>
+              <div class="mono" style="font-size:12px;font-weight:700;color:var(--sky-dark);" id="ex-whole-label"></div>
+              <h2 id="ex-title" style="margin-top:4px;"></h2>
+              <p id="ex-hint" style="font-size:14px;color:var(--muted);margin:8px 0 0;"></p>
+              <div class="stat-box">
+                <div class="stat-row"><span>Farbiger Anteil:</span><span class="mono stat-big" id="ex-part-val"></span></div>
+                <div class="stat-row" style="border-top:1px solid var(--border);margin-top:8px;padding-top:8px;"><span>Anteil am Ganzen:</span><strong class="mono" id="ex-percent-of"></strong></div>
+                <div class="stat-row"><span>Noch grau (Rest):</span><span class="mono" id="ex-rest-val"></span></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="scale-wrap">
+            <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:8px;">
+              <strong>Proportional-Skala (Doppelter Zahlenstrahl)</strong>
+              <span class="mono" style="font-weight:700;color:var(--sky-dark);" id="scale-readout"></span>
+            </div>
+            <div class="scale-ticks mono" style="color:var(--sky-dark);">
+              <span>0 %</span><span>25 %</span><span>50 %</span><span>75 %</span><span>100 %</span>
+            </div>
+            <div class="scale-track">
+              <div class="scale-fill mono" id="scale-fill"></div>
+              <div class="scale-mark" style="left:25%"></div>
+              <div class="scale-mark" style="left:50%"></div>
+              <div class="scale-mark" style="left:75%"></div>
+            </div>
+            <div class="scale-ticks mono" id="scale-bottom-ticks"></div>
+          </div>
+        </div>
+
+        <aside style="display:flex;flex-direction:column;gap:18px;">
+          <div class="card">
+            <div class="slider-head">
+              <strong>Prozent-Regler</strong>
+              <span class="mono slider-val" id="slider-val-display">50 %</span>
+            </div>
+            <div class="slider-row">
+              <button class="step-btn" onclick="stepPercent(-1)" aria-label="Minus 1 Prozent">−</button>
+              <input type="range" min="0" max="100" value="50" id="main-slider" class="p-range" oninput="setPercent(Number(this.value))" />
+              <button class="step-btn" onclick="stepPercent(1)" aria-label="Plus 1 Prozent">+</button>
+            </div>
+            <div class="preset-row" id="preset-buttons"></div>
+            <div style="margin-top:16px;padding-top:16px;border-top:1px solid var(--surface-soft);">
+              <strong style="font-size:14px;" id="exp-headline"></strong>
+              <p style="font-size:13px;color:var(--muted);margin:6px 0 0;" id="exp-detail"></p>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="stat-row"><span>Hundertstel-Bruch</span><strong class="mono" id="fmt-frac"></strong></div>
+            <div class="stat-row"><span>Dezimalzahl</span><strong class="mono" id="fmt-dec"></strong></div>
+            <div class="stat-row"><span>Fehlt bis 100 %</span><strong class="mono" id="fmt-rest"></strong></div>
+          </div>
+
+          <button class="btn-primary" onclick="setPage('practice')">Jetzt auf der Übungsseite testen →</button>
+        </aside>
+      </div>
+
+      <!-- Große Proportionalitäts-Rechnung (Dreisatz) -->
+      <div class="card mt-6">
+        <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:10px;padding-bottom:14px;border-bottom:1px solid var(--surface-soft);">
+          <div>
+            <h2>So rechnest du mit Proportionalität zum Zielwert</h2>
+            <p style="margin:6px 0 0;font-size:14px;color:var(--muted);" id="ds-subtitle"></p>
+          </div>
+          <span class="mono" style="font-size:12px;color:var(--subtle);" id="ds-example-tag"></span>
+        </div>
+
+        <div class="dreisatz-grid">
+          <div class="ds-box">
+            <span style="font-size:12px;font-weight:600;color:var(--subtle);">Schritt 1 · Das Ganze</span>
+            <div class="ds-eq mono"><span>100 %</span><span style="color:#94a3b8;font-size:18px;">≙</span><span id="ds-s1-val"></span></div>
+            <span style="font-size:12px;color:var(--muted);" id="ds-s1-note"></span>
+          </div>
+
+          <div class="ds-op"><span class="ds-badge mono">÷ 100</span></div>
+
+          <div class="ds-box">
+            <span style="font-size:12px;font-weight:600;color:var(--subtle);">Schritt 2 · Ein Prozent</span>
+            <div class="ds-eq mono"><span>1 %</span><span style="color:#94a3b8;font-size:18px;">≙</span><span id="ds-s2-val"></span></div>
+            <span class="mono" style="font-size:12px;color:var(--muted);" id="ds-s2-note"></span>
+          </div>
+
+          <div class="ds-op"><span class="ds-badge mono" id="ds-op2">× 50</span></div>
+
+          <div class="ds-box highlight">
+            <span style="font-size:12px;font-weight:700;color:var(--sky-dark);">Schritt 3 · Endergebnis</span>
+            <div class="ds-eq mono" style="color:var(--sky-dark);"><span id="ds-s3-p">50 %</span><span style="font-size:18px;">≙</span><span id="ds-s3-val"></span></div>
+            <span class="mono" style="font-size:12px;color:var(--sky-dark);font-weight:600;" id="ds-s3-note"></span>
+          </div>
+        </div>
+        <div id="ds-shortcut" style="margin-top:14px;padding-top:12px;border-top:1px solid var(--surface-soft);font-size:14px;font-weight:600;"></div>
+      </div>
+
+      <!-- Geometrische Modelle -->
+      <div class="geo-grid">
+        <div class="card" style="text-align:center;">
+          <h3>Kreis-Anteil</h3>
+          <p style="font-size:12px;color:var(--subtle);margin:4px 0 12px;">Vollkreis = 100 %</p>
+          <div id="geo-circle"></div>
+        </div>
+        <div class="card" style="text-align:center;">
+          <h3>Fläche im 100-%-Rahmen</h3>
+          <p style="font-size:12px;color:var(--subtle);margin:4px 0 12px;">Proportional skalierte Fläche</p>
+          <div id="geo-area" style="display:flex;justify-content:center;"></div>
+        </div>
+        <div class="card" style="text-align:center;">
+          <h3>Hunderter-Tafel</h3>
+          <p style="font-size:12px;color:var(--subtle);margin:4px 0 12px;" id="geo-grid-label"></p>
+          <div id="geo-grid" style="display:grid;grid-template-columns:repeat(10,1fr);gap:3px;max-width:210px;margin:0 auto;padding:8px;border:1px solid var(--border);border-radius:10px;"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SEITE 2: ÜBUNGSSEITE -->
+    <section id="page-practice" class="hidden">
+      <div class="page-head">
+        <div>
+          <h1>Übungsbereich: Anteile &amp; Proportionalität</h1>
+          <div class="mono" style="font-size:13px;color:var(--muted);margin-top:8px;" id="practice-stats"></div>
+        </div>
+        <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;">
+          <button class="btn-outline" id="toggle-help-btn" onclick="togglePracticeHelp()">Regler-Hilfe einblenden</button>
+        </div>
+      </div>
+
+      <div id="practice-layout" class="grid-hero">
+        <div class="card" id="practice-card">
+          <div class="mono" style="font-size:12px;color:var(--sky-dark);font-weight:700;" id="q-category"></div>
+          <h2 id="q-prompt" style="margin-top:10px;font-size:22px;"></h2>
+          <div id="q-visual" class="svg-box" style="margin:20px 0;"></div>
+          <div id="q-input-area"></div>
+          <div id="q-feedback" class="hidden"></div>
+        </div>
+
+        <aside id="practice-help-panel" class="card hidden" style="border-color:#7dd3fc;">
+          <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--surface-soft);padding-bottom:12px;margin-bottom:14px;">
+            <strong>Lern-Regler (Visuelle Hilfe)</strong>
+            <button class="btn-outline" style="min-height:32px;padding:4px 10px;font-size:12px;" onclick="togglePracticeHelp()">Ausblenden</button>
+          </div>
+          <div class="slider-head">
+            <span style="font-size:13px;font-weight:600;">Vergleichswert</span>
+            <span class="mono" style="font-size:22px;font-weight:800;color:var(--sky);" id="helper-val-display">50 %</span>
+          </div>
+          <div class="slider-row">
+            <button class="step-btn" onclick="setHelperPercent(helperPercent - 1)">−</button>
+            <input type="range" min="0" max="100" value="50" id="helper-slider" class="p-range" oninput="setHelperPercent(Number(this.value))" />
+            <button class="step-btn" onclick="setHelperPercent(helperPercent + 1)">+</button>
+          </div>
+          <div id="helper-concrete-box" class="svg-box hidden" style="margin-top:16px;"></div>
+          <div id="helper-prop-box" class="stat-box hidden"></div>
+          <div style="margin-top:16px;text-align:center;" id="helper-circle"></div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- SEITE 3: MERKWISSEN -->
+    <section id="page-knowledge" class="hidden">
+      <div class="page-head">
+        <div>
+          <h1>Merkwissen: Prozente &amp; Proportionalität</h1>
+          <p class="lead">Prozent bedeutet „von Hundert“. Klicke auf einen Merkwert, um ihn direkt am 4-kg-Brot zu testen.</p>
+        </div>
+        <button class="btn-primary" onclick="setPage('practice')">Direkt üben →</button>
+      </div>
+      <div class="card" id="knowledge-list" style="padding:0;overflow:hidden;"></div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="footer-inner">
+      <span>ProzentLabor · Prozente visuell verstehen und üben</span>
+      <span>Eigenständige HTML-Version für GitHub Pages</span>
+    </div>
+  </footer>
+
+  <script>
+    const EXAMPLES = [
+      { id: 'brot', title: '4 kg Brotlaib', shortLabel: '4 kg Brot', whole: 4, unit: 'kg', hint: 'Das ganze Brot wiegt 4 kg (= 100 %). Der farbige Teil zeigt dein aktuelles Gewicht.' },
+      { id: 'schokolade', title: '200 g Tafel Schokolade', shortLabel: '200 g Schoko', whole: 200, unit: 'g', hint: 'Die ganze Tafel hat 200 g (= 100 %). Farbig ist, wie viel Gramm du auswählst.' },
+      { id: 'pizza', title: '800 g Familien-Pizza', shortLabel: '800 g Pizza', whole: 800, unit: 'g', hint: 'Die ganze Pizza wiegt 800 g (= 100 %). Der farbige Pizzasektor zeigt deinen Anteil.' },
+      { id: 'eistee', title: '1000 ml Eistee-Flasche', shortLabel: '1000 ml Eistee', whole: 1000, unit: 'ml', hint: 'Volle Flasche = 1000 ml (= 100 %). Der farbige Füllstand steigt von 0 % bis 100 %.' },
+      { id: 'akku', title: '4000 mAh Handy-Akku', shortLabel: '4000 mAh Akku', whole: 4000, unit: 'mAh', hint: 'Voller Akku = 4000 mAh (= 100 %). So viel Energie steckt beim gewählten Prozentwert drin.' },
+      { id: 'sneaker', title: '120 € Sneaker-Sparziel', shortLabel: '120 € Sneaker', whole: 120, unit: '€', hint: 'Der Sneaker kostet 120 € (= 100 %). Farbig zeigt an, wie viel Euro du schon zusammen hast.' }
+    ];
+
+    let currentPercent = 50;
+    let currentExampleId = 'brot';
+    let helperPercent = 50;
+    let helpVisible = false;
+    let taskCount = 1, solvedCount = 0, correctCount = 0;
+    let currentTask = null;
+    let answered = false;
+    let uidCounter = 0;
+
+    function fmt(n, maxDec = 2) {
+      return new Intl.NumberFormat('de-DE', { minimumFractionDigits: 0, maximumFractionDigits: maxDec }).format(n);
+    }
+
+    function gcd(a, b) {
+      a = Math.abs(a); b = Math.abs(b);
+      while (b) { const t = b; b = a % b; a = t; }
+      return a || 1;
+    }
+
+    function renderObjectSvg(exId, p) {
+      uidCounter += 1;
+      const cid = 'clip_' + uidCounter;
+      p = Math.max(0, Math.min(100, p));
+
+      if (exId === 'brot') {
+        const w = (264 * p) / 100;
+        const sx = 28 + w;
+        const art = '<path d="M28 128 C28 72,72 44,160 44 C248 44,292 72,292 128 C292 142,282 150,266 150 L54 150 C38 150,28 142,28 128 Z" fill="#b45309" stroke="#78350f" stroke-width="3"/><path d="M34 124 C36 76,78 48,160 48 C242 48,284 76,286 124 C286 132,276 136,262 136 L58 136 C44 136,34 132,34 124 Z" fill="#f59e0b"/><path d="M88 64 Q102 82 94 102 M136 58 Q150 80 142 102 M184 58 Q198 80 190 102 M232 64 Q246 82 238 102" stroke="#fef3c7" stroke-width="5" stroke-linecap="round" fill="none"/>';
+        const line = p > 0 && p < 100 ? '<line x1="'+sx+'" y1="30" x2="'+sx+'" y2="162" stroke="#0284c7" stroke-width="2.5" stroke-dasharray="4 3"/>' : '';
+        return '<svg viewBox="0 0 320 180" style="width:100%;height:auto;"><defs><clipPath id="'+cid+'"><rect x="24" y="30" width="'+(w+4)+'" height="135"/></clipPath></defs><g opacity="0.25" style="filter:grayscale(100%)">'+art+'</g><g clip-path="url(#'+cid+')">'+art+'</g><path d="M28 128 C28 72,72 44,160 44 C248 44,292 72,292 128 C292 142,282 150,266 150 L54 150 C38 150,28 142,28 128 Z" fill="none" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="4 3"/>'+line+'<line x1="28" y1="168" x2="292" y2="168" stroke="#cbd5e1" stroke-width="3"/><line x1="28" y1="168" x2="'+sx+'" y2="168" stroke="#0284c7" stroke-width="4"/></svg>';
+      }
+
+      if (exId === 'schokolade') {
+        const w = (260 * p) / 100;
+        const sx = 30 + w;
+        let sq = '';
+        for (let r = 0; r < 2; r++) for (let c = 0; c < 5; c++) {
+          const x = 40 + c * 49, y = 52 + r * 47;
+          sq += '<rect x="'+x+'" y="'+y+'" width="43" height="41" rx="4" fill="#78350f"/><rect x="'+(x+4)+'" y="'+(y+4)+'" width="35" height="33" rx="2" fill="#92400e"/>';
+        }
+        const art = '<rect x="30" y="42" width="260" height="112" rx="10" fill="#451a03" stroke="#78350f" stroke-width="3"/>' + sq;
+        const line = p > 0 && p < 100 ? '<line x1="'+sx+'" y1="30" x2="'+sx+'" y2="164" stroke="#0284c7" stroke-width="2.5" stroke-dasharray="4 3"/>' : '';
+        return '<svg viewBox="0 0 320 180" style="width:100%;height:auto;"><defs><clipPath id="'+cid+'"><rect x="26" y="30" width="'+(w+4)+'" height="135"/></clipPath></defs><g opacity="0.25" style="filter:grayscale(100%)">'+art+'</g><g clip-path="url(#'+cid+')">'+art+'</g><rect x="30" y="42" width="260" height="112" rx="10" fill="none" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="4 3"/>'+line+'<line x1="30" y1="168" x2="290" y2="168" stroke="#cbd5e1" stroke-width="3"/><line x1="30" y1="168" x2="'+sx+'" y2="168" stroke="#0284c7" stroke-width="4"/></svg>';
+      }
+
+      if (exId === 'pizza') {
+        const cx = 160, cy = 92, r = 74;
+        let path = '';
+        if (p >= 100) path = 'M '+(cx-r)+' '+cy+' a '+r+' '+r+' 0 1 0 '+(r*2)+' 0 a '+r+' '+r+' 0 1 0 -'+(r*2)+' 0';
+        else if (p > 0) {
+          const deg = (p / 100) * 360;
+          const rad = ((deg - 90) * Math.PI) / 180;
+          const x = cx + (r + 4) * Math.cos(rad);
+          const y = cy + (r + 4) * Math.sin(rad);
+          path = 'M '+cx+' '+cy+' L '+cx+' '+(cy-r-4)+' A '+(r+4)+' '+(r+4)+' 0 '+(deg > 180 ? 1 : 0)+' 1 '+x.toFixed(1)+' '+y.toFixed(1)+' Z';
+        }
+        const art = '<circle cx="160" cy="92" r="74" fill="#d97706" stroke="#92400e" stroke-width="3"/><circle cx="160" cy="92" r="63" fill="#dc2626"/><circle cx="160" cy="92" r="59" fill="#fbbf24"/><circle cx="134" cy="68" r="10" fill="#b91c1c"/><circle cx="186" cy="70" r="9" fill="#b91c1c"/><circle cx="188" cy="116" r="10" fill="#b91c1c"/><circle cx="136" cy="118" r="9" fill="#b91c1c"/><circle cx="160" cy="94" r="9" fill="#b91c1c"/>';
+        return '<svg viewBox="0 0 320 180" style="width:100%;height:auto;"><defs><clipPath id="'+cid+'">'+(path ? '<path d="'+path+'"/>' : '')+'</clipPath></defs><g opacity="0.25" style="filter:grayscale(100%)">'+art+'</g>'+(p > 0 ? '<g clip-path="url(#'+cid+')">'+art+'</g>' : '')+'<circle cx="160" cy="92" r="74" fill="none" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="4 3"/></svg>';
+      }
+
+      if (exId === 'eistee') {
+        const h = (124 * p) / 100, ty = 166 - h;
+        const art = '<rect x="142" y="16" width="36" height="14" rx="3" fill="#0284c7"/><path d="M145 30 L175 30 L188 58 L194 68 L194 156 C194 164,188 168,180 168 L140 168 C132 168,126 164,126 156 L126 68 L132 58 Z" fill="#f97316" stroke="#ea580c" stroke-width="2.5"/><rect x="128" y="88" width="64" height="40" fill="#fef3c7"/><text x="160" y="112" text-anchor="middle" font-size="11" font-weight="700" fill="#9a3412">EISTEE</text>';
+        const line = p > 0 && p < 100 ? '<line x1="112" y1="'+ty+'" x2="208" y2="'+ty+'" stroke="#0284c7" stroke-width="2.5" stroke-dasharray="4 3"/>' : '';
+        return '<svg viewBox="0 0 320 180" style="width:100%;height:auto;"><defs><clipPath id="'+cid+'"><rect x="110" y="'+ty+'" width="100" height="'+(h+8)+'"/></clipPath></defs><g opacity="0.25" style="filter:grayscale(100%)">'+art+'</g><g clip-path="url(#'+cid+')">'+art+'</g><path d="M145 30 L175 30 L188 58 L194 68 L194 156 C194 164,188 168,180 168 L140 168 C132 168,126 164,126 156 L126 68 L132 58 Z" fill="none" stroke="#94a3b8" stroke-width="1.5"/>'+line+'</svg>';
+      }
+
+      if (exId === 'akku') {
+        const h = (118 * p) / 100, ty = 152 - h;
+        const art = '<rect x="116" y="20" width="88" height="148" rx="14" fill="#0f172a"/><rect x="123" y="34" width="74" height="118" rx="6" fill="#059669"/><polygon points="164,66 149,96 160,96 155,120 172,88 161,88" fill="#ecfdf5"/>';
+        const line = p > 0 && p < 100 ? '<line x1="108" y1="'+ty+'" x2="212" y2="'+ty+'" stroke="#0284c7" stroke-width="2.5" stroke-dasharray="4 3"/>' : '';
+        return '<svg viewBox="0 0 320 180" style="width:100%;height:auto;"><defs><clipPath id="'+cid+'"><rect x="110" y="'+ty+'" width="100" height="'+(h+20)+'"/></clipPath></defs><g opacity="0.25" style="filter:grayscale(100%)">'+art+'</g><g clip-path="url(#'+cid+')">'+art+'</g><rect x="116" y="20" width="88" height="148" rx="14" fill="none" stroke="#64748b" stroke-width="2"/>'+line+'</svg>';
+      }
+
+      const w = (250 * p) / 100, sx = 36 + w;
+      const art = '<path d="M38 134 L284 134 C286 144,278 150,266 150 L48 150 C40 150,36 144,38 134 Z" fill="#f1f5f9" stroke="#475569" stroke-width="2.5"/><path d="M42 134 L46 66 L78 52 L118 82 L194 94 C242 98,282 110,284 134 Z" fill="#0284c7" stroke="#0369a1" stroke-width="2.5"/><path d="M96 102 L180 112 L196 122 L88 116 Z" fill="#38bdf8"/>';
+      const line = p > 0 && p < 100 ? '<line x1="'+sx+'" y1="36" x2="'+sx+'" y2="162" stroke="#0284c7" stroke-width="2.5" stroke-dasharray="4 3"/>' : '';
+      return '<svg viewBox="0 0 320 180" style="width:100%;height:auto;"><defs><clipPath id="'+cid+'"><rect x="32" y="30" width="'+(w+4)+'" height="135"/></clipPath></defs><g opacity="0.25" style="filter:grayscale(100%)">'+art+'</g><g clip-path="url(#'+cid+')">'+art+'</g>'+line+'<line x1="36" y1="168" x2="286" y2="168" stroke="#cbd5e1" stroke-width="3"/><line x1="36" y1="168" x2="'+sx+'" y2="168" stroke="#0284c7" stroke-width="4"/></svg>';
+    }
+
+    function renderCircleSvg(p, size) {
+      const r = 50, cx = 60, cy = 60;
+      let fillEl = '';
+      if (p >= 100) fillEl = '<circle cx="60" cy="60" r="50" fill="#0284c7"/>';
+      else if (p > 0) {
+        const deg = (p / 100) * 360, rad = ((deg - 90) * Math.PI) / 180;
+        const x = cx + r * Math.cos(rad), y = cy + r * Math.sin(rad);
+        fillEl = '<path d="M 60 60 L 60 10 A 50 50 0 '+(deg > 180 ? 1 : 0)+' 1 '+x.toFixed(1)+' '+y.toFixed(1)+' Z" fill="#0284c7"/>';
+      }
+      return '<svg width="'+size+'" height="'+size+'" viewBox="0 0 120 120"><circle cx="60" cy="60" r="50" fill="#f1f5f9" stroke="#cbd5e1" stroke-width="1.5"/>'+fillEl+'<circle cx="60" cy="60" r="50" fill="none" stroke="#94a3b8" stroke-width="1.5"/></svg>';
+    }
+
+    function setPage(page) {
+      ['explorer', 'practice', 'knowledge'].forEach(p => {
+        document.getElementById('page-' + p).classList.toggle('hidden', p !== page);
+        document.getElementById('nav-' + p).classList.toggle('active', p === page);
+      });
+    }
+
+    function setPercent(val) {
+      currentPercent = Math.max(0, Math.min(100, Math.round(val)));
+      updateExplorer();
+    }
+
+    function stepPercent(delta) { setPercent(currentPercent + delta); }
+
+    function selectExample(id) {
+      currentExampleId = id;
+      updateExplorer();
+    }
+
+    function updateExplorer() {
+      const ex = EXAMPLES.find(e => e.id === currentExampleId) || EXAMPLES[0];
+      const p = currentPercent;
+      const part = (p / 100) * ex.whole;
+      const rest = ex.whole - part;
+
+      document.getElementById('example-buttons').innerHTML = EXAMPLES.map(e =>
+        '<button class="seg-btn '+(e.id === ex.id ? 'active' : '')+'" onclick="selectExample(\''+e.id+'\')">'+e.shortLabel+'</button>'
+      ).join('');
+
+      document.getElementById('obj-top-meta').textContent = 'Anteil: '+p+' % · 100 % = '+fmt(ex.whole)+' '+ex.unit;
+      document.getElementById('obj-svg-container').innerHTML = renderObjectSvg(ex.id, p);
+      document.getElementById('obj-bot-meta').innerHTML = '<span>0 % (0 '+ex.unit+')</span><span>100 % ('+fmt(ex.whole)+' '+ex.unit+')</span>';
+
+      document.getElementById('ex-whole-label').textContent = '100 % = '+fmt(ex.whole)+' '+ex.unit+' (Das Ganze)';
+      document.getElementById('ex-title').textContent = ex.title;
+      document.getElementById('ex-hint').textContent = ex.hint;
+      document.getElementById('ex-part-val').textContent = fmt(part)+' '+ex.unit;
+      document.getElementById('ex-percent-of').textContent = p+' % von 100 %';
+      document.getElementById('ex-rest-val').textContent = fmt(rest)+' '+ex.unit+' ('+(100-p)+' %)';
+
+      document.getElementById('scale-readout').textContent = p+' % ≙ '+fmt(part)+' '+ex.unit;
+      const sf = document.getElementById('scale-fill');
+      sf.style.width = p + '%';
+      sf.textContent = p >= 14 ? p + ' %' : '';
+      document.getElementById('scale-bottom-ticks').innerHTML = [0, 0.25, 0.5, 0.75, 1].map(f => '<span>'+fmt(ex.whole * f)+' '+ex.unit+'</span>').join('');
+
+      const sl = document.getElementById('main-slider');
+      sl.value = p;
+      sl.style.background = 'linear-gradient(to right, #0284c7 0%, #0284c7 '+p+'%, #e2e8f0 '+p+'%, #e2e8f0 100%)';
+      document.getElementById('slider-val-display').textContent = p + ' %';
+
+      document.getElementById('preset-buttons').innerHTML = '<span style="font-size:12px;color:#64748b;margin-right:4px;">Schnellwahl:</span>' +
+        [0,10,25,50,75,100].map(v => '<button class="seg-btn mono '+(p===v?'active':'')+'" onclick="setPercent('+v+')">'+v+' %</button>').join('');
+
+      let head = 'Anteil am Ganzen', det = p + ' von 100 Teilen sind farbig.';
+      if (p === 0) { head = 'Nichts vom Ganzen'; det = '0 % bedeutet: Kein Teil ist ausgewählt.'; }
+      else if (p === 25) { head = 'Ein Viertel des Ganzen'; det = '25 % ist genau die Hälfte von der Hälfte (1/4).'; }
+      else if (p === 50) { head = 'Genau die Hälfte'; det = '50 % teilt das Ganze exakt in zwei gleich große Teile.'; }
+      else if (p === 75) { head = 'Drei Viertel des Ganzen'; det = '75 % sind 3 von 4 Vierteln. Es fehlen 25 %.'; }
+      else if (p === 100) { head = 'Das komplette Ganze'; det = '100 % bedeutet: Das gesamte Objekt ist voll farbig.'; }
+      document.getElementById('exp-headline').textContent = head;
+      document.getElementById('exp-detail').textContent = det;
+
+      const d = gcd(p, 100);
+      document.getElementById('fmt-frac').textContent = p + ' / 100' + (d > 1 && p > 0 && p < 100 ? ' (= '+(p/d)+'/'+(100/d)+')' : '');
+      document.getElementById('fmt-dec').textContent = fmt(p / 100, 2);
+      document.getElementById('fmt-rest').textContent = (100 - p) + ' %';
+
+      // Dreisatz
+      const oneP = ex.whole / 100;
+      document.getElementById('ds-subtitle').innerHTML = 'Rechne zuerst auf <strong>1 %</strong> herunter und multipliziere dann mit <strong>'+p+'</strong>.';
+      document.getElementById('ds-example-tag').textContent = 'Beispiel: ' + ex.shortLabel;
+      document.getElementById('ds-s1-val').textContent = fmt(ex.whole)+' '+ex.unit;
+      document.getElementById('ds-s1-note').textContent = 'Volles Objekt ('+ex.shortLabel+')';
+      document.getElementById('ds-s2-val').textContent = fmt(oneP, 4)+' '+ex.unit;
+      document.getElementById('ds-s2-note').textContent = fmt(ex.whole)+' '+ex.unit+' ÷ 100';
+      document.getElementById('ds-op2').textContent = '× ' + p;
+      document.getElementById('ds-s3-p').textContent = p + ' %';
+      document.getElementById('ds-s3-val').textContent = fmt(part)+' '+ex.unit;
+      document.getElementById('ds-s3-note').textContent = p + ' × ' + fmt(oneP, 4) + ' ' + ex.unit;
+
+      let sc = '';
+      if (p === 50) sc = 'Kopf-Trick bei 50 %: einfach halbieren (÷ 2) → '+fmt(ex.whole)+' '+ex.unit+' ÷ 2 = '+fmt(ex.whole/2)+' '+ex.unit;
+      else if (p === 25) sc = 'Kopf-Trick bei 25 %: durch 4 teilen (÷ 4) → '+fmt(ex.whole)+' '+ex.unit+' ÷ 4 = '+fmt(ex.whole/4)+' '+ex.unit;
+      else if (p === 75) sc = 'Kopf-Trick bei 75 %: 3 Viertel nehmen → 3 × '+fmt(ex.whole/4)+' '+ex.unit+' = '+fmt(ex.whole*0.75)+' '+ex.unit;
+      else if (p === 10) sc = 'Kopf-Trick bei 10 %: durch 10 teilen (÷ 10) → '+fmt(ex.whole)+' '+ex.unit+' ÷ 10 = '+fmt(ex.whole/10)+' '+ex.unit;
+      const scEl = document.getElementById('ds-shortcut');
+      scEl.textContent = sc;
+      scEl.classList.toggle('hidden', !sc);
+
+      // Geometrie
+      document.getElementById('geo-circle').innerHTML = renderCircleSvg(p, 140);
+      const scale = Math.sqrt(p / 100);
+      document.getElementById('geo-area').innerHTML = '<div style="position:relative;width:136px;height:136px;border:2px dashed #cbd5e1;background:#f1f5f9;border-radius:6px;overflow:hidden;"><div style="position:absolute;bottom:0;left:0;width:136px;height:136px;background:rgba(2,132,199,0.88);transform-origin:bottom left;transform:scale('+scale+');"></div><span class="mono" style="position:absolute;bottom:6px;left:6px;background:#fff;padding:2px 6px;border-radius:4px;font-size:11px;font-weight:700;">'+p+' %</span></div>';
+      document.getElementById('geo-grid-label').textContent = p + ' von 100 Kästchen';
+      let cells = '';
+      for (let i = 1; i <= 100; i++) cells += '<div style="aspect-ratio:1;border-radius:2px;background:'+(i<=p?'#0284c7':'#f1f5f9')+';"></div>';
+      document.getElementById('geo-grid').innerHTML = cells;
+    }
+
+    function nextTask() {
+      answered = false;
+      const pool = [
+        { cat: 'Alltagsbeispiel', prompt: '4 kg Brot (= 100 %): Hier sind genau 50 % farbig. Wie viel kg sind das?', exId: 'brot', visP: 50, whole: 4, unit: 'kg', mode: 'number', ans: 2, exp: '50 % ist die Hälfte: 4 kg ÷ 2 = 2 kg.' },
+        { cat: 'Alltagsbeispiel', prompt: '200 g Schokolade (= 100 %): Hier sind 25 % farbig. Wie viel Gramm sind das?', exId: 'schokolade', visP: 25, whole: 200, unit: 'g', mode: 'number', ans: 50, exp: '25 % ist ein Viertel: 200 g ÷ 4 = 50 g.' },
+        { cat: 'Alltagsbeispiel', prompt: '800 g Pizza (= 100 %): 75 % sind farbig. Wie viel Gramm sind das?', exId: 'pizza', visP: 75, whole: 800, unit: 'g', mode: 'number', ans: 600, exp: '25 % = 200 g, also sind 75 % = 3 × 200 g = 600 g.' },
+        { cat: 'Alltagsbeispiel', prompt: '1000 ml Eistee (= 100 %): Wie viel Prozent sind farbig?', exId: 'eistee', visP: 50, whole: 1000, unit: 'ml', mode: 'choice', choices: [25, 50, 75, 80], ans: 50, exp: 'Die Flasche ist genau bis zur Mitte (50 %) gefüllt.' },
+        { cat: 'Alltagsbeispiel', prompt: '120 € Sneaker (= 100 %): Du hast 25 % gespart. Wie viel Euro sind das?', exId: 'sneaker', visP: 25, whole: 120, unit: '€', mode: 'number', ans: 30, exp: '25 % von 120 € = 120 € ÷ 4 = 30 €.' },
+        { cat: 'Grafik ablesen', prompt: 'Wie viel Prozent des Kreises sind blau?', visCircle: 75, mode: 'choice', choices: [25, 50, 75, 90], ans: 75, exp: 'Drei von vier Vierteln sind blau = 75 %.' }
+      ];
+      currentTask = pool[Math.floor(Math.random() * pool.length)];
+      renderTask();
+    }
+
+    function renderTask() {
+      document.getElementById('practice-stats').textContent = 'Aufgabe '+taskCount+' · Gelöst: '+solvedCount+' · Richtig: '+correctCount;
+      document.getElementById('q-category').textContent = currentTask.cat;
+      document.getElementById('q-prompt').textContent = currentTask.prompt;
+      const vis = document.getElementById('q-visual');
+      if (currentTask.exId) {
+        vis.innerHTML = renderObjectSvg(currentTask.exId, currentTask.visP) + '<div class="mono" style="font-size:12px;color:#475569;margin-top:6px;">100 % = '+fmt(currentTask.whole)+' '+currentTask.unit+'</div>';
+      } else {
+        vis.innerHTML = renderCircleSvg(currentTask.visCircle, 160);
+      }
+      const area = document.getElementById('q-input-area');
+      if (currentTask.mode === 'choice') {
+        area.innerHTML = '<div class="choice-grid">' + currentTask.choices.map(c => '<button class="choice-btn mono" onclick="submitChoice('+c+', this)">'+c+' %</button>').join('') + '</div>';
+      } else {
+        area.innerHTML = '<form onsubmit="submitNum(event)" style="display:flex;gap:10px;flex-wrap:wrap;"><input id="num-ans" type="text" inputmode="decimal" placeholder="Zahl eingeben …" style="flex:1;min-width:160px;height:46px;padding:0 14px;border-radius:10px;border:1px solid #cbd5e1;font-size:18px;" class="mono"/><button type="submit" class="btn-primary">Prüfen</button></form>';
+      }
+      document.getElementById('q-feedback').className = 'hidden';
+      updateHelper();
+    }
+
+    function submitChoice(val, btn) {
+      if (answered) return;
+      answered = true;
+      solvedCount++;
+      const ok = val === currentTask.ans;
+      if (ok) { correctCount++; btn.classList.add('ok'); } else { btn.classList.add('bad'); }
+      showFeedback(ok);
+    }
+
+    function submitNum(e) {
+      e.preventDefault();
+      if (answered) { taskCount++; nextTask(); return; }
+      const raw = document.getElementById('num-ans').value.trim().replace(',', '.');
+      const v = Number(raw);
+      if (!raw || Number.isNaN(v)) return;
+      answered = true;
+      solvedCount++;
+      const ok = Math.abs(v - currentTask.ans) < 0.01;
+      if (ok) correctCount++;
+      showFeedback(ok);
+    }
+
+    function showFeedback(ok) {
+      const fb = document.getElementById('q-feedback');
+      fb.className = 'feedback ' + (ok ? 'ok' : 'bad');
+      fb.innerHTML = '<strong>'+(ok ? 'Richtig gelöst!' : 'Richtig ist '+fmt(currentTask.ans)+(currentTask.unit ? ' '+currentTask.unit : ' %'))+'</strong><p style="margin:6px 0 12px;font-size:14px;">'+currentTask.exp+'</p><button class="btn-primary" onclick="taskCount++;nextTask()">Nächste Aufgabe →</button>';
+      document.getElementById('practice-stats').textContent = 'Aufgabe '+taskCount+' · Gelöst: '+solvedCount+' · Richtig: '+correctCount;
+    }
+
+    function togglePracticeHelp() {
+      helpVisible = !helpVisible;
+      document.getElementById('practice-help-panel').classList.toggle('hidden', !helpVisible);
+      document.getElementById('toggle-help-btn').textContent = helpVisible ? 'Regler-Hilfe ausblenden' : 'Regler-Hilfe einblenden';
+      updateHelper();
+    }
+
+    function setHelperPercent(val) {
+      helperPercent = Math.max(0, Math.min(100, Math.round(val)));
+      updateHelper();
+    }
+
+    function updateHelper() {
+      if (!helpVisible) return;
+      const sl = document.getElementById('helper-slider');
+      sl.value = helperPercent;
+      sl.style.background = 'linear-gradient(to right, #0284c7 0%, #0284c7 '+helperPercent+'%, #e2e8f0 '+helperPercent+'%, #e2e8f0 100%)';
+      document.getElementById('helper-val-display').textContent = helperPercent + ' %';
+      document.getElementById('helper-circle').innerHTML = renderCircleSvg(helperPercent, 115);
+
+      const cBox = document.getElementById('helper-concrete-box');
+      const pBox = document.getElementById('helper-prop-box');
+      if (currentTask && currentTask.exId) {
+        cBox.classList.remove('hidden');
+        cBox.innerHTML = renderObjectSvg(currentTask.exId, helperPercent);
+        pBox.classList.remove('hidden');
+        pBox.innerHTML = '<div class="stat-row"><span>1 % ≙</span><span class="mono">'+fmt(currentTask.whole/100, 4)+' '+currentTask.unit+'</span></div><div class="stat-row"><strong>'+helperPercent+' % ≙</strong><strong class="mono" style="color:var(--sky-dark);">'+fmt((helperPercent/100)*currentTask.whole)+' '+currentTask.unit+'</strong></div>';
+      } else {
+        cBox.classList.add('hidden');
+        pBox.classList.add('hidden');
+      }
+    }
+
+    function renderKnowledge() {
+      const items = [
+        { p: 10, f: '1/10', ex: '10 % von 4 kg Brot = 0,4 kg', t: 'Durch 10 teilen' },
+        { p: 25, f: '1/4', ex: '25 % von 4 kg Brot = 1 kg', t: 'Durch 4 teilen' },
+        { p: 50, f: '1/2', ex: '50 % von 4 kg Brot = 2 kg', t: 'Halbieren (÷ 2)' },
+        { p: 75, f: '3/4', ex: '75 % von 4 kg Brot = 3 kg', t: '3 × ein Viertel' },
+        { p: 100, f: '1/1', ex: '100 % von 4 kg Brot = 4 kg', t: 'Das komplette Ganze' }
+      ];
+      document.getElementById('knowledge-list').innerHTML = items.map(i =>
+        '<button onclick="setPercent('+i.p+');setPage(\'explorer\')" style="width:100%;text-align:left;background:#fff;border:none;border-bottom:1px solid #f1f5f9;padding:16px 20px;display:flex;justify-content:space-between;align-items:center;gap:12px;cursor:pointer;">' +
+        '<div style="display:flex;align-items:center;gap:14px;">' + renderCircleSvg(i.p, 48) + '<div><strong class="mono">'+i.p+' % · '+i.f+'</strong><div style="font-size:14px;color:#0f172a;">'+i.ex+'</div><div style="font-size:12px;color:#64748b;">'+i.t+'</div></div></div>' +
+        '<span style="font-size:12px;font-weight:700;color:#0284c7;white-space:nowrap;">Testen →</span></button>'
+      ).join('');
+    }
+
+    updateExplorer();
+    nextTask();
+    renderKnowledge();
+  </script>
+</body>
+</html>
