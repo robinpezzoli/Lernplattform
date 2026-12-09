@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="de-CH">
+<head>
+<meta charset="utf-8">
+<title>Budgetrechner für Lehrlinge Schweiz</title>
+<meta name="claude:search" content="Budgetrechner für Lehrlinge und Ausgelernte in der Schweiz. Man trägt Lohn und Ausgaben ein und sieht Abzüge wie AHV, ALV, Pensionskasse und Steuern sowie den monatlichen Sparbetrag. Heller, übersichtlicher Cash-Rechner mit Balkenanzeige.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#f1f8f4;--card:#fff;--tx:#1d3328;--mu:#62786b;--bd:#dcebe2;--ac:#1f9d63;--ac2:#e3f6ec;--rd:#e5484d;--c1:#b7c9bd;--c2:#f2b84b;--c3:#3fb6a8;--c4:#2fbf71;--g:linear-gradient(135deg,#168a55,#52c97d);color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(circle at 10% -10%,#d3f1df 0,transparent 40%),radial-gradient(circle at 100% 0,#dcf5ec 0,transparent 35%),var(--bg);color:var(--tx);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.w{max-width:1020px;margin:0 auto;padding:16px}
+.hero{background:var(--g);color:#fff;border-radius:22px;padding:22px 22px 20px;margin-bottom:16px;box-shadow:0 12px 30px -12px rgba(22,138,85,.55);position:relative;overflow:hidden}
+.hero:after{content:"💸";position:absolute;right:16px;top:6px;font-size:72px;opacity:.22;transform:rotate(12deg)}
+h1{font-size:26px;margin:0 0 4px}
+h2{font-size:15px;font-weight:700;color:var(--tx);margin:0 0 12px;display:flex;align-items:center;gap:8px}
+h2 span{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:10px;background:var(--ac2);font-size:16px}
+.sub{color:rgba(255,255,255,.88);margin:0;max-width:34em}
+.g{display:grid;gap:16px;grid-template-columns:1fr}
+@media(min-width:800px){.g{grid-template-columns:1.1fr .9fr}.sticky{position:sticky;top:12px;align-self:start}}
+.c{background:var(--card);border:1px solid var(--bd);border-radius:18px;padding:18px;margin-bottom:16px;box-shadow:0 6px 18px -10px rgba(22,100,60,.25)}
+.tabs{display:flex;background:#fff;border:1px solid var(--bd);border-radius:99px;padding:5px;margin-bottom:16px;box-shadow:0 6px 18px -10px rgba(22,100,60,.25)}
+.tabs button{flex:1;border:0;background:none;color:var(--mu);padding:11px;border-radius:99px;font:inherit;font-weight:700;cursor:pointer;transition:.2s}
+.tabs button.on{background:var(--g);color:#fff;box-shadow:0 6px 14px -6px rgba(22,138,85,.7)}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.chips button{border:1.5px solid var(--bd);background:#fff;color:var(--tx);padding:7px 14px;border-radius:99px;font:inherit;cursor:pointer;transition:.15s}
+.chips button.on{border-color:var(--ac);background:var(--ac2);color:var(--ac);font-weight:700}
+.r{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:7px 0;border-bottom:1px dashed var(--bd)}
+.r:last-child{border-bottom:0}
+.r label{flex:1;font-weight:500}.r small{display:block;color:var(--mu);font-size:12px;font-weight:400}
+input[type=number],select{width:112px;padding:9px 10px;border:1.5px solid var(--bd);border-radius:12px;background:#f6fbf8;color:var(--tx);font:inherit;font-weight:600;text-align:right;transition:.15s}
+input[type=number]:focus,select:focus{outline:0;border-color:var(--ac);background:#fff;box-shadow:0 0 0 3px rgba(31,157,99,.2)}
+select{width:auto;max-width:190px;text-align:left}
+input[type=checkbox]{width:22px;height:22px;accent-color:var(--ac)}
+.row{display:flex;justify-content:space-between;padding:5px 0}.row.m{color:var(--mu)}
+.row.t{border-top:2px solid var(--bd);margin-top:6px;padding-top:9px;font-weight:700}
+.big{font-size:38px;font-weight:800;background:var(--g);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;line-height:1.1}
+.big.neg{background:none;-webkit-text-fill-color:var(--rd);color:var(--rd)}
+.bar{display:flex;height:16px;border-radius:99px;overflow:hidden;margin:12px 0 8px;background:var(--bd);gap:2px}
+.bar i{display:block;height:100%}
+.lg{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12px;color:var(--mu)}
+.lg b{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px}
+.tip{background:#e8faf3;border-radius:14px;padding:11px 13px;margin-top:10px;font-size:13px;color:#0f5c44}
+.tip.w2{background:#ffecec;color:#9b2226}
+.plan{margin-top:14px;border-top:2px solid var(--bd);padding-top:12px}.plan h3{font-size:14px;margin:0 0 8px}.pl{display:grid;grid-template-columns:70px 1fr auto;gap:8px;align-items:center;padding:4px 0;font-size:13px}.pl .tr{height:10px;background:var(--bd);border-radius:99px;overflow:hidden}.pl .tr i{display:block;height:100%;background:var(--g);border-radius:99px}.pl b{font-variant-numeric:tabular-nums}.pl.ok b:after{content:' ✓';color:var(--ac)}
+.fn{color:var(--mu);font-size:12px;margin-top:6px}
+</style>
+</head>
+<body>
+<div class="w">
+<div class="hero"><h1>Mein Budget</h1>
+<p class="sub">Was bleibt am Ende des Monats übrig? Trag deine Zahlen ein, alles rechnet sofort mit.</p></div>
+<div class="tabs"><button id="mL" class="on">In der Lehre</button><button id="mA">Ausgelernt</button></div>
+<div class="g">
+<div>
+<div class="c"><h2><span>🙋</span>Über dich</h2>
+<div id="jahr" class="chips"></div>
+<div class="r"><label>Alter, das du dieses Jahr erreichst<small>AHV-Abzüge gibt es ab 18 (ab 1. Januar nach dem 17. Geburtstag)</small></label><input type="number" id="age" min="15" max="65"></div>
+<div class="r"><label>Kanton</label><select id="kt"></select></div>
+</div>
+<div class="c"><h2><span>💰</span>Einnahmen (pro Monat)</h2>
+<div class="r"><label>Bruttolohn<small id="lohnH"></small></label><input type="number" id="lohn" min="0" step="10"></div>
+<div class="r"><label>13. Monatslohn</label><input type="checkbox" id="m13"></div>
+<div class="r"><label>Nebenjob (brutto)</label><input type="number" id="neben" min="0" step="10"></div>
+<div class="r"><label>Stipendien / Zustupf (netto)<small>Ausbildungszulage geht meist an die Eltern</small></label><input type="number" id="zul" min="0" step="10"></div>
+<div class="r"><label>Abzug NBU / Krankentaggeld in %<small>Unfall- und Taggeldversicherung, siehe Lohnabrechnung</small></label><input type="number" id="nbu" min="0" max="5" step="0.1"></div>
+</div>
+<div class="c"><h2><span>🛒</span>Ausgaben (pro Monat)</h2><div id="ex"></div></div>
+<div class="c"><h2><span>🎯</span>Sparziel</h2>
+<div class="r"><label>Ich spare für<small>z. B. Führerschein, Auto, Reise, erste Wohnung</small></label><input type="number" id="goal" min="0" step="100"></div>
+</div>
+</div>
+<div class="sticky"><div class="c" id="res"></div></div>
+</div>
+<p class="fn">Richtwerte für 2026 (Stand der Sozialversicherungssätze), keine Steuer- oder Rechtsberatung. Steuern sind vereinfacht geschätzt, ohne Kirchensteuer. Massgebend sind deine Lohnabrechnung und deine Steuerverwaltung.</p>
+</div>
+<script>
+const $=id=>document.getElementById(id);
+const fmt=n=>Math.round(n).toLocaleString('de-CH');
+const CH=n=>'CHF '+fmt(n);
+const EX=[['miete','Miete / Kostgeld zu Hause',300,850],['kk','Krankenkasse (Grundversicherung)',250,380],['oev','ÖV / Mobilität',60,110],['handy','Handy & Internet',40,50],['essen','Essen & Getränke',200,400],['kleid','Kleider & Körperpflege',80,120],['frei','Freizeit & Ausgehen',150,250],['abo','Abos (Streaming, Gym, Musik)',30,60],['vers','Haftpflicht & Hausrat',0,25],['sonst','Sonstiges',50,100]];
+const KT=[['ZH','Zürich',1],['BE','Bern',1.2],['LU','Luzern',.8],['ZG','Zug',.55],['AG','Aargau',.95],['SG','St. Gallen',1],['AR','Appenzell AR',.9],['TG','Thurgau',.95],['BS','Basel-Stadt',1.2],['BL','Basel-Land',1.05],['GR','Graubünden',.95],['VD','Waadt',1.25],['GE','Genf',1.25],['TI','Tessin',1.1],['XX','Anderer Kanton',1]];
+const LJ=[850,1050,1300,1600];
+let mode='L';
+EX.forEach(e=>{$('ex').insertAdjacentHTML('beforeend',`<div class="r"><label>${e[1]}</label><input type="number" id="x_${e[0]}" min="0" step="10"></div>`)});
+KT.forEach(k=>$('kt').insertAdjacentHTML('beforeend',`<option value="${k[2]}">${k[1]}</option>`));
+LJ.forEach((v,i)=>{const b=document.createElement('button');b.textContent=(i+1)+'. Lehrjahr';b.onclick=()=>{$('lohn').value=v;[...$('jahr').children].forEach(c=>c.classList.remove('on'));b.classList.add('on');calc()};$('jahr').appendChild(b)});
+function setMode(m){
+  mode=m;$('mL').classList.toggle('on',m=='L');$('mA').classList.toggle('on',m=='A');
+  $('jahr').style.display=m=='L'?'flex':'none';
+  $('age').value=m=='L'?17:22;
+  $('lohn').value=m=='L'?LJ[0]:4800;
+  [...$('jahr').children].forEach((c,i)=>c.classList.toggle('on',i==0));
+  $('lohnH').textContent=m=='L'?'Steht in deinem Lehrvertrag. Die Vorgaben sind nur Beispiele.':'Brutto vor allen Abzügen. Beispiel: Einstiegslohn nach EFZ.';
+  $('m13').checked=m=='A';$('neben').value=0;$('zul').value=0;
+  $('nbu').value=m=='L'?1.0:1.5;
+  $('goal').value=m=='L'?3000:10000;
+  EX.forEach(e=>$('x_'+e[0]).value=e[m=='L'?2:3]);
+  calc();
+}
+const prog=(t,b)=>{let s=0,p=0;for(const[l,r]of b){if(t>p)s+=(Math.min(t,l)-p)*r;p=l}return s};
+function calc(){
+  const v=id=>Math.max(0,parseFloat($(id).value)||0);
+  const age=v('age'),A=mode=='A';
+  const gross=v('lohn')*($('m13').checked?13:12);
+  const neben=v('neben')*12,zul=v('zul')*12;
+  const base=gross+neben;
+  const ahv=age>=18?base*.053:0, alv=age>=18?Math.min(base,148200)*.011:0;
+  const nbu=base*v('nbu')/100;
+  // Pensionskasse (BVG): nur Ausgelernte, ab Eintrittsschwelle
+  let bvg=0,bvgNote='';
+  if(A&&gross>=22680){
+    const co=Math.max(3780,Math.min(gross,90720)-26460);
+    const sp=age<25?0:age<35?.07:age<45?.10:age<55?.15:.18;
+    bvg=co*(sp+.02)/2;
+  }
+  // Steuern (vereinfachte Schätzung)
+  const fahr=Math.min(v('x_oev')*12,3000);
+  const beruf=Math.min(4000,Math.max(2000,base*.03));
+  const tx=Math.max(0,base-ahv-alv-nbu-bvg-beruf-fahr-1800);
+  const fed=prog(tx,[[16000,0],[35000,.008],[60000,.02],[100000,.04],[1e9,.08]]);
+  const cant=parseFloat($('kt').value)*prog(tx,[[12000,0],[30000,.04],[60000,.09],[100000,.12],[1e9,.14]]);
+  const tax=fed+cant;
+  const ded=ahv+alv+nbu+bvg+tax;
+  const netY=base+zul-ded, net=netY/12;
+  const grossM=(base+zul)/12;
+  const exp=EX.reduce((s,e)=>s+v('x_'+e[0]),0);
+  const sav=net-exp;
+  const goal=v('goal');
+  const pct=net>0?sav/net*100:0;
+  const seg=[['Abzüge',ded/12,'--c1'],['Ausgaben',Math.min(exp,Math.max(net,0)),'--c2'],['Sparen',Math.max(sav,0),'--c4']];
+  const tot=Math.max(grossM,1);
+  let h=`<h2><span>✨</span>Dein Ergebnis</h2><div class="row m"><span>Du hast am Ende des Monats</span></div>
+  <div class="big ${sav<0?'neg':''}">${sav<0?'−':''}${CH(Math.abs(sav))}</div>
+  <div class="row m"><span>${sav<0?'Du gibst mehr aus, als du verdienst.':'Sparquote: '+fmt(pct)+' % vom Nettolohn'}</span></div>
+  <div class="bar">${seg.map(s=>`<i style="width:${s[1]/tot*100}%;background:var(${s[2]})"></i>`).join('')}</div>
+  <div class="lg">${seg.map(s=>`<span><b style="background:var(${s[2]})"></b>${s[0]}</span>`).join('')}</div>
+  <div style="margin-top:14px">
+  <div class="row"><span>Brutto (Durchschnitt pro Monat)</span><span>${CH(grossM)}</span></div>
+  <div class="row m"><span>− AHV / IV / EO (5,3 %)</span><span>${CH(ahv/12)}</span></div>
+  <div class="row m"><span>− ALV (1,1 %)</span><span>${CH(alv/12)}</span></div>
+  <div class="row m"><span>− Unfall / Taggeld</span><span>${CH(nbu/12)}</span></div>
+  ${A?`<div class="row m"><span>− Pensionskasse (BVG)</span><span>${CH(bvg/12)}</span></div>`:''}
+  <div class="row m"><span>− Steuern (Schätzung)</span><span>${CH(tax/12)}</span></div>
+  <div class="row t"><span>Netto (was auf dein Konto kommt)</span><span>${CH(net)}</span></div>
+  <div class="row m"><span>− Ausgaben</span><span>${CH(exp)}</span></div>
+  <div class="row t"><span>Übrig zum Sparen</span><span>${CH(sav)}</span></div></div>`;
+  if(sav>0){
+    h+=`<div class="tip">📈 In einem Jahr: <b>${CH(sav*12)}</b> · in 3 Jahren: <b>${CH(sav*36)}</b>`;
+    if(goal>0&&A)h+=`<br>🎯 Dein Sparziel von ${CH(goal)} erreichst du in <b>${Math.ceil(goal/sav)} Monaten</b>.`;
+    h+='</div>';
+  }else h+=`<div class="tip w2">⚠️ Schau, wo du kürzen kannst, zum Beispiel bei Freizeit, Abos oder Essen auswärts.</div>`;
+  if(!A&&goal>0){
+    h+=`<div class="plan"><h3>🎯 Bis zu deinem Sparziel von ${CH(goal)}</h3>`;
+    if(sav>0){
+      const n=Math.ceil(goal/sav),y=Math.floor(n/12),mo=n%12,d=new Date();d.setMonth(d.getMonth()+n);
+      const dur=(y?y+(y==1?' Jahr':' Jahre'):'')+(y&&mo?' und ':'')+(mo?mo+(mo==1?' Monat':' Monate'):'');
+      const n2=Math.ceil(goal/(sav+50)),p=Math.min(100,sav*12/goal*100);
+      h+=`<div class="big" style="font-size:28px">${dur}</div><div class="row m"><span>Geschafft im ${d.toLocaleDateString('de-CH',{month:'long',year:'numeric'})} (${n} Monate)</span></div>
+      <div class="pl" style="grid-template-columns:90px 1fr auto"><span>Nach 1 Jahr</span><span class="tr"><i style="width:${p}%"></i></span><b>${fmt(p)} %</b></div>`;
+      if(n2<n)h+=`<div class="tip">💡 Mit nur CHF 50 mehr Sparen pro Monat bist du schon in <b>${n2} Monaten</b> am Ziel, also ${n-n2} ${n-n2==1?'Monat':'Monate'} früher.</div>`;
+    }else h+=`<div class="tip w2">Im Moment bleibt nichts übrig, daher kannst du dein Ziel noch nicht erreichen. Senke deine Ausgaben oder verdiene etwas dazu.</div>`;
+    h+='</div>';
+  }
+  if(A&&sav>0){
+    const M=[[3,'3 Monate'],[6,'6 Monate'],[12,'1 Jahr'],[24,'2 Jahre'],[36,'3 Jahre'],[60,'5 Jahre'],[120,'10 Jahre']],mx=sav*120;
+    h+=`<div class="plan"><h3>📅 Dein Sparplan</h3>`+M.map(m=>{const t=sav*m[0];return `<div class="pl${goal>0&&t>=goal?' ok':''}"><span>${m[1]}</span><span class="tr"><i style="width:${Math.max(2,t/mx*100)}%"></i></span><b>${CH(t)}</b></div>`}).join('')+`<div class="fn">Ohne Zinsen, bei gleichbleibendem Lohn und Budget. ✓ = Sparziel von ${CH(goal)} erreicht.</div></div>`;
+  }
+  if(A&&sav>0)h+=`<div class="tip">💡 Tipp: Mit der Säule 3a kannst du jährlich bis CHF 7'258 steuerbegünstigt sparen (Stand 2026, mit Pensionskasse).</div>`;
+  if(!A&&age>=18)h+=`<div class="tip">ℹ️ Ab 18 zahlst du AHV und ALV. Die Pensionskasse startet erst nach der Lehre.</div>`;
+  if(!A&&age<18)h+=`<div class="tip">ℹ️ Unter 18 bekommst du meist den vollen Lohn, es gibt noch keine AHV-Abzüge.</div>`;
+  $('res').innerHTML=h;
+}
+document.querySelectorAll('input,select').forEach(e=>e.addEventListener('input',calc));
+$('mL').onclick=()=>setMode('L');$('mA').onclick=()=>setMode('A');
+setMode('L');
+</script>
+</body>
+</html>
