@@ -1,0 +1,617 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<title>Unser Sporttag — Offline</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: #FFF0E0;
+    color: #292524;
+    line-height: 1.45;
+    -webkit-font-smoothing: antialiased;
+    min-height: 100dvh;
+  }
+  button, input, select, textarea { touch-action: manipulation; }
+  @media (pointer: coarse) {
+    input, select, textarea { font-size: 16px !important; }
+  }
+  .mono { font-family: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace; font-variant-numeric: tabular-nums; }
+  .tabnums { font-variant-numeric: tabular-nums; }
+
+  /* Top Bar (3 zones matching online TopBar) */
+  header.topbar {
+    position: sticky; top: 0; z-index: 30;
+    height: 56px;
+    background: rgba(255, 253, 249, 0.96);
+    backdrop-filter: blur(6px);
+    border-bottom: 1px solid #F3D5BD;
+    padding: 0 24px;
+    display: flex; align-items: center; justify-content: space-between; gap: 24px;
+  }
+  .brand { font-size: 18px; font-weight: 700; letter-spacing: -0.02em; color: #292524; background: none; border: none; padding: 0; cursor: pointer; white-space: nowrap; flex-shrink: 0; }
+  nav.topnav { display: flex; align-items: center; gap: 24px; overflow-x: auto; }
+  .nav-link {
+    position: relative; background: none; border: none; padding: 17px 0;
+    font-size: 14px; font-weight: 500; color: #57534E; cursor: pointer; white-space: nowrap; flex-shrink: 0;
+  }
+  .nav-link:hover { color: #1C1917; }
+  .nav-link.active { color: #C2410C; font-weight: 600; }
+  .nav-link.active::after {
+    content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: #C2410C;
+  }
+  .btn-primary {
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 0 16px; height: 40px; border: none; border-radius: 8px;
+    background: #C2410C; color: #fff; font-size: 14px; font-weight: 600; cursor: pointer; white-space: nowrap; flex-shrink: 0;
+  }
+  .btn-primary:hover { background: #9A3412; }
+  .btn-secondary {
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 0 14px; height: 40px; border: 1px solid #F3D5BD; border-radius: 8px;
+    background: #FFFDF9; color: #44403C; font-size: 14px; font-weight: 500; cursor: pointer; white-space: nowrap; flex-shrink: 0;
+  }
+  .btn-secondary:hover { background: #FFF6EB; }
+  .btn-dark {
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    padding: 0 16px; height: 40px; border: none; border-radius: 8px;
+    background: #292524; color: #fff; font-size: 13px; font-weight: 600; cursor: pointer; white-space: nowrap; flex-shrink: 0;
+  }
+  .btn-dark:hover { background: #1C1917; }
+  .btn-dark:disabled, .btn-primary:disabled { opacity: 0.4; cursor: default; }
+
+  /* Collapsible iPad/Tablet settings toggle */
+  .ipad-bar {
+    display: none;
+    background: #FFFDF9;
+    border-bottom: 1px solid #F3D5BD;
+    padding: 10px 16px;
+  }
+  .ipad-toggle-btn {
+    width: 100%; height: 40px; padding: 0 12px;
+    display: flex; align-items: center; justify-content: space-between;
+    background: #FFF6EB; border: 1px solid #F3D5BD; border-radius: 8px;
+    font-size: 14px; font-weight: 600; color: #292524; cursor: pointer;
+  }
+
+  /* Workspace Shell (MacBook xl >=1280px side-by-side, iPad <1280px collapsible) */
+  .shell { display: flex; min-height: calc(100dvh - 56px); }
+  aside.sidebar {
+    width: 356px; flex-shrink: 0;
+    background: #FFFDF9;
+    border-right: 1px solid #F3D5BD;
+    display: flex; flex-direction: column;
+  }
+  main.viewport { flex: 1; min-width: 0; padding: 28px 32px; }
+  .container { max-width: 1120px; margin: 0 auto; display: flex; flex-direction: column; gap: 28px; }
+  @media (max-width: 1279px) {
+    .ipad-bar { display: block; }
+    .shell { flex-direction: column; }
+    aside.sidebar { width: 100%; border-right: none; border-bottom: 1px solid #F3D5BD; display: none; }
+    aside.sidebar.open { display: flex; }
+    main.viewport { padding: 20px 18px; }
+  }
+
+  /* Sidebar Elements */
+  .sb-head { padding: 16px; border-bottom: 1px solid #F3D5BD; }
+  .seg { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; background: #FFF0E0; border-radius: 8px; }
+  .seg3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 4px; padding: 4px; background: #FFF0E0; border-radius: 8px; }
+  .seg-inline { display: inline-flex; gap: 4px; padding: 4px; background: #FFF0E0; border-radius: 8px; }
+  .seg-btn {
+    border: none; background: transparent; padding: 8px 10px; border-radius: 6px;
+    font-size: 12px; font-weight: 600; color: #57534E; cursor: pointer; white-space: nowrap;
+  }
+  .seg-btn.active { background: #fff; color: #1C1917; box-shadow: 0 1px 2px rgba(0,0,0,0.06); }
+  .sb-body { padding: 20px; display: flex; flex-direction: column; gap: 20px; flex: 1; }
+  .sb-foot { padding: 16px; border-top: 1px solid #F3D5BD; background: #FFFDF9; font-size: 12px; color: #78716C; text-align: center; }
+  .sep { border: 0; border-top: 1px solid #F3D5BD; margin: 0; }
+  .lbl { display: block; font-size: 12px; font-weight: 500; color: #57534E; margin-bottom: 4px; }
+  .inp, select.inp, textarea.inp {
+    width: 100%; padding: 8px 12px; border: 1px solid #E7E5E4; border-radius: 8px;
+    font-size: 13px; font-family: inherit; background: #fff; color: #292524;
+  }
+  .inp { min-height: 40px; }
+  textarea.inp { min-height: 110px; }
+  .inp:focus { outline: none; border-color: #C2410C; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .grid3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
+  .info-box { background: #FFF6EB; border: 1px solid #F3D5BD; border-radius: 8px; padding: 10px 12px; font-size: 12px; color: #44403C; }
+
+  /* Cards & Tables */
+  .card { background: #FFFDF9; border: 1px solid #F3D5BD; border-radius: 16px; box-shadow: 0 1px 2px rgba(0,0,0,0.03); overflow: hidden; }
+  .card-pad { padding: 20px; }
+  .page-header { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px; }
+  .page-header h1 { margin: 0; font-size: 28px; font-weight: 700; letter-spacing: -0.02em; color: #292524; }
+  .meta-line { margin: 6px 0 0; font-size: 14px; color: #57534E; }
+
+  .filter-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+  .filter-pills { display: flex; flex-wrap: wrap; gap: 4px; padding: 4px; background: #FFFDF9; border: 1px solid #F3D5BD; border-radius: 12px; }
+  .flt-btn {
+    border: none; background: transparent; padding: 7px 12px; min-height: 34px; border-radius: 8px;
+    font-size: 12px; font-weight: 500; color: #57534E; cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
+  }
+  .flt-btn.active { background: #C2410C; color: #fff; font-weight: 600; }
+  .flt-btn.team-active { background: #FFEDD5; color: #9A3412; font-weight: 600; }
+
+  .table-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  table.tbl { width: 100%; border-collapse: collapse; text-align: left; }
+  table.tbl th { background: #FFF6EB; border-bottom: 1px solid #F3D5BD; padding: 13px 14px; font-size: 12px; font-weight: 600; color: #57534E; }
+  table.tbl td { border-bottom: 1px solid #F7E3D1; padding: 14px 12px; font-size: 14px; vertical-align: middle; }
+  table.tbl tr:last-child td { border-bottom: none; }
+  table.tbl tr:hover td { background: #FFF9F2; }
+  .sport-title { font-size: 16px; font-weight: 700; color: #292524; }
+  .field-sub { font-size: 11px; font-weight: 400; color: #78716C; margin-top: 2px; }
+  .swatch { display: inline-block; width: 10px; height: 10px; border-radius: 2px; border: 1px solid #D6D3D1; flex-shrink: 0; }
+  .match-cell { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+  .match-teams { display: flex; align-items: center; justify-content: center; gap: 8px; flex-wrap: wrap; font-weight: 500; }
+  .score-row { display: inline-flex; align-items: center; gap: 6px; }
+  .score-inp {
+    width: 44px; height: 36px; text-align: center; border: 1px solid #E7E5E4; border-radius: 6px;
+    background: #FAFAF9; font-family: monospace; font-size: 14px; font-weight: 600; color: #292524;
+  }
+  .score-inp:focus { outline: none; background: #fff; border-color: #C2410C; }
+
+  .teams-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 18px; }
+  .team-head { background: #FFF6EB; border-bottom: 1px solid #F3D5BD; padding: 12px 16px; }
+  .learner-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    padding: 9px 14px; border-bottom: 1px solid #F5F5F4;
+  }
+  .learner-row:last-child { border-bottom: none; }
+  .learner-name-btn {
+    flex: 1; min-width: 0; text-align: left; background: none; border: none; padding: 2px 0;
+    font-size: 14px; color: #292524; cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .learner-name-btn.absent { text-decoration: line-through; color: #A8A29E; }
+
+  /* PDF Paper Preview */
+  .paper-sheet {
+    background: #fff; border: 1px solid #D6D3D1; box-shadow: 0 2px 6px rgba(0,0,0,0.05);
+    padding: 28px 32px; width: 100%; max-width: 780px; margin: 0 auto; color: #292524;
+  }
+  .paper-sheet.wide { max-width: 1020px; }
+  .paper-table { width: 100%; border-collapse: collapse; margin-top: 16px; }
+  .paper-table th, .paper-table td { border: 1px solid #D6D3D1; padding: 10px 8px; text-align: center; font-size: 13px; }
+  .paper-table th { background: #FFF6EB; }
+
+  @media print {
+    body { background: #fff !important; }
+    .no-print { display: none !important; }
+    .shell { display: block !important; }
+    main.viewport { padding: 0 !important; }
+    .paper-sheet { border: none !important; box-shadow: none !important; max-width: none !important; padding: 0 !important; margin: 0 0 16px 0 !important; page-break-after: always; }
+    .paper-sheet:last-child { page-break-after: auto; }
+  }
+</style>
+</head>
+<body>
+<header class="topbar no-print">
+  <button type="button" class="brand" onclick="setView('schedule')">SpielplanStudio</button>
+  <nav class="topnav">
+    <button type="button" class="nav-link active" id="nav-schedule" onclick="setView('schedule')">Spielplan</button>
+    <button type="button" class="nav-link" id="nav-teams" onclick="setView('teams')">Teams &amp; Lernende</button>
+    <button type="button" class="nav-link" id="nav-pdf" onclick="setView('pdf')">PDF-Konverter</button>
+  </nav>
+  <button type="button" class="btn-primary" onclick="printPdf()">PDF / Drucken</button>
+</header>
+
+<div class="ipad-bar no-print">
+  <button type="button" class="ipad-toggle-btn" id="ipad-toggle-btn" onclick="toggleMobileSidebar()">
+    <span>Turnier-Einstellungen &amp; Lernende</span>
+    <span id="ipad-toggle-arrow">▼</span>
+  </button>
+</div>
+
+<div class="shell">
+  <aside class="sidebar no-print" id="sidebar"></aside>
+  <main class="viewport"><div class="container" id="main"></div></main>
+</div>
+
+<script>
+const INITIAL = {"config":{"title":"Unser Sporttag","date":"11.12.2026","teamCount":6,"fieldCount":3,"roundCount":5,"showRoundTimes":true,"timeMode":"fromTotal","totalAvailableMin":70,"startTime":"08:30","matchDurationMin":12,"breakDurationMin":2,"fields":[{"id":"field-1","name":"Feld 1","game":"Unihockey"},{"id":"field-2","name":"Feld 2","game":"Basketball"},{"id":"field-3","name":"Feld 3","game":"Völkerball"}]},"teams":[{"id":"team-1","name":"Team Blau","colorName":"Blau","colorHex":"#2563EB"},{"id":"team-2","name":"Team Rot","colorName":"Rot","colorHex":"#DC2626"},{"id":"team-3","name":"Team Gelb","colorName":"Gelb","colorHex":"#EAB308"},{"id":"team-4","name":"Team Grün","colorName":"Grün","colorHex":"#16A34A"},{"id":"team-5","name":"Team Pink","colorName":"Pink","colorHex":"#DB2777"},{"id":"team-6","name":"Team Weiss","colorName":"Weiss","colorHex":"#FAF9F5"}],"learners":[],"scores":{},"pdfSettings":{"format":"a4","orientation":"portrait","contentMode":"combined","separateTeamsPage":true,"showScoreBoxes":true,"showAbsentStrikethrough":true}};
+const SPORTS = ['Unihockey','Basketball','Völkerball','Fussball','Brennball','Handball','Badminton','Tchoukball'];
+const COLORS = [
+  {name:'Blau',hex:'#2563EB'},{name:'Rot',hex:'#DC2626'},{name:'Gelb',hex:'#EAB308'},
+  {name:'Grün',hex:'#16A34A'},{name:'Pink',hex:'#DB2777'},{name:'Weiss',hex:'#FAF9F5'},
+  {name:'Orange',hex:'#EA580C'},{name:'Violett',hex:'#9333EA'},{name:'Türkis',hex:'#0891B2'},
+  {name:'Schwarz',hex:'#292524'},{name:'Braun',hex:'#92400E'},{name:'Grau',hex:'#78716C'}
+];
+
+let state = INITIAL;
+let activeView = 'schedule';
+let sidebarTab = 'setup';
+let selectedTeamId = 'all';
+let seedOffset = 0;
+let newGender = 'w';
+let pasteGender = 'd';
+let teamSearch = '';
+let mobileSidebarOpen = false;
+
+function toggleMobileSidebar() {
+  mobileSidebarOpen = !mobileSidebarOpen;
+  const sb = document.getElementById('sidebar');
+  const arr = document.getElementById('ipad-toggle-arrow');
+  if (sb) sb.classList.toggle('open', mobileSidebarOpen);
+  if (arr) arr.textContent = mobileSidebarOpen ? '▲' : '▼';
+}
+
+function esc(s) {
+  return String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+function parseMin(t) {
+  const m = /^(\d{1,2}):(\d{2})$/.exec((t||'').trim());
+  return m ? Math.min(23,+m[1])*60 + Math.min(59,+m[2]) : 510;
+}
+function fmtMin(m) {
+  const n = ((m % 1440) + 1440) % 1440;
+  return String(Math.floor(n/60)).padStart(2,'0') + ':' + String(n%60).padStart(2,'0');
+}
+function getEffectiveDuration() {
+  const c = state.config;
+  const r = Math.max(1, +c.roundCount || 1);
+  const b = Math.max(0, +c.breakDurationMin || 0);
+  if (c.timeMode === 'perMatch') return Math.max(1, +c.matchDurationMin || 10);
+  const net = Math.max(r, (+c.totalAvailableMin || 70) - Math.max(0, r - 1) * b);
+  return Math.max(1, Math.floor(net / r));
+}
+function computeSchedule() {
+  const c = state.config, teams = state.teams, fields = c.fields;
+  const rCount = Math.max(1, +c.roundCount || 1);
+  const dur = getEffectiveDuration();
+  const brk = Math.max(0, +c.breakDurationMin || 0);
+  const start = parseMin(c.startTime);
+  const ids = teams.map(t => t.id);
+  const rotated = [...ids];
+  for (let i=0;i<(seedOffset % Math.max(1,rotated.length));i++) rotated.push(rotated.shift());
+  const list = [...rotated];
+  if (list.length % 2 === 1) list.push(null);
+  const n = list.length, fixed = list[0];
+  let rot = list.slice(1);
+  const cycle = [];
+  for (let r=0; r<n-1; r++) {
+    const order = [fixed, ...rot], ps = [];
+    for (let i=0; i<n/2; i++) {
+      const a = order[i], b = order[n-1-i];
+      if (a && b) ps.push(r%2===0 ? {a,b} : {a:b,b:a});
+    }
+    cycle.push(ps);
+    rot = [rot.pop(), ...rot];
+  }
+  const fieldCounts = {};
+  ids.forEach(id => { fieldCounts[id] = {}; fields.forEach(f => fieldCounts[id][f.id] = 0); });
+  const rounds = [];
+  for (let r=0; r<rCount; r++) {
+    const tS = start + r*(dur+brk), tE = tS + dur;
+    const ps = cycle.length ? cycle[r % cycle.length] : [];
+    const matches = fields.map(() => null);
+    const active = new Set();
+    const usedFields = new Set();
+    for (let m=0; m<Math.min(ps.length, fields.length); m++) {
+      const p = ps[m];
+      let bestF = 0, bestScore = 1e9;
+      fields.forEach((f, fi) => {
+        if (usedFields.has(fi)) return;
+        const sc = (fieldCounts[p.a][f.id]||0) + (fieldCounts[p.b][f.id]||0);
+        if (sc < bestScore) { bestScore = sc; bestF = fi; }
+      });
+      usedFields.add(bestF);
+      const f = fields[bestF];
+      fieldCounts[p.a][f.id]++; fieldCounts[p.b][f.id]++;
+      matches[bestF] = { fieldId: f.id, a: p.a, b: p.b };
+      active.add(p.a); active.add(p.b);
+    }
+    rounds.push({ roundNumber: r+1, startTime: fmtMin(tS), endTime: fmtMin(tE), matches, resting: ids.filter(id => !active.has(id)) });
+  }
+  const totalUsed = rCount * dur + Math.max(0, rCount - 1) * brk;
+  return { rounds, dur, totalUsed, endTime: rounds.length ? rounds[rounds.length-1].endTime : c.startTime };
+}
+function computeStandings(sched) {
+  const map = {};
+  state.teams.forEach(t => map[t.id] = { team:t, played:0, w:0, d:0, l:0, gf:0, ga:0, pts:0 });
+  sched.rounds.forEach(r => r.matches.forEach(m => {
+    if (!m) return;
+    const sc = state.scores[r.roundNumber + '__' + m.fieldId];
+    if (!sc) return;
+    const sa = map[m.a], sb = map[m.b];
+    if (!sa || !sb) return;
+    const a = /^\d+$/.test((sc.scoreA||'').trim()) ? +sc.scoreA : null;
+    const b = /^\d+$/.test((sc.scoreB||'').trim()) ? +sc.scoreB : null;
+    if (a === null || b === null) return;
+    sa.played++; sb.played++; sa.gf += a; sa.ga += b; sb.gf += b; sb.ga += a;
+    if (a > b) { sa.w++; sa.pts += 3; sb.l++; }
+    else if (b > a) { sb.w++; sb.pts += 3; sa.l++; }
+    else { sa.d++; sb.d++; sa.pts += 1; sb.pts += 1; }
+  }));
+  return Object.values(map).sort((x,y) => (y.pts - x.pts) || ((y.gf-y.ga)-(x.gf-x.ga)) || (y.gf - x.gf));
+}
+
+function setView(v) {
+  activeView = v;
+  ['schedule','teams','pdf'].forEach(id => {
+    const el = document.getElementById('nav-' + id);
+    if (el) el.classList.toggle('active', id === v);
+  });
+  renderMain();
+}
+function printPdf() {
+  if (activeView !== 'pdf') setView('pdf');
+  const p = state.pdfSettings;
+  let st = document.getElementById('page-size-style');
+  if (!st) { st = document.createElement('style'); st.id = 'page-size-style'; document.head.appendChild(st); }
+  st.textContent = '@page { size: ' + p.format.toUpperCase() + ' ' + p.orientation + '; margin: 12mm; }';
+  setTimeout(() => window.print(), 60);
+}
+function updateCfg(k, v) {
+  state.config[k] = v;
+  if (k === 'teamCount') {
+    const n = Math.min(24, Math.max(2, +v || 2));
+    state.config.teamCount = n;
+    while (state.teams.length < n) {
+      const col = COLORS[state.teams.length % COLORS.length];
+      state.teams.push({ id:'team-'+(state.teams.length+1), name:'Team '+col.name, colorName:col.name, colorHex:col.hex });
+    }
+    state.teams = state.teams.slice(0, n);
+    const valid = new Set(state.teams.map(t => t.id));
+    state.learners.forEach((l, i) => { if (!valid.has(l.teamId)) l.teamId = state.teams[i % n].id; });
+  }
+  if (k === 'fieldCount') {
+    const n = Math.min(8, Math.max(1, +v || 1));
+    state.config.fieldCount = n;
+    while (state.config.fields.length < n) {
+      const i = state.config.fields.length;
+      state.config.fields.push({ id:'field-'+(i+1), name:'Feld '+(i+1), game:SPORTS[i % SPORTS.length] });
+    }
+    state.config.fields = state.config.fields.slice(0, n);
+  }
+  renderAll();
+}
+function mixTeams() {
+  const shuf = arr => { const c=[...arr]; for(let i=c.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[c[i],c[j]]=[c[j],c[i]];} return c; };
+  const w = shuf(state.learners.filter(l=>l.gender==='w'));
+  const m = shuf(state.learners.filter(l=>l.gender==='m'));
+  const d = shuf(state.learners.filter(l=>l.gender==='d'));
+  const ts = state.teams, cnt = ts.map(()=>0);
+  w.forEach((l,i)=>{ const ti=i%ts.length; l.teamId=ts[ti].id; cnt[ti]++; });
+  m.forEach((l,i)=>{ const ti=ts.length-1-(i%ts.length); l.teamId=ts[ti].id; cnt[ti]++; });
+  d.forEach(l=>{ let bi=0; cnt.forEach((c,i)=>{if(c<cnt[bi])bi=i;}); l.teamId=ts[bi].id; cnt[bi]++; });
+  renderAll();
+}
+function addSingle(nameId, g) {
+  const inp = document.getElementById(nameId);
+  if (!inp || !inp.value.trim()) return;
+  const counts = state.teams.map(t => ({ id:t.id, c: state.learners.filter(l => l.teamId === t.id).length }));
+  counts.sort((a,b) => a.c - b.c);
+  state.learners.push({ id:'l-'+Date.now(), name:inp.value.trim(), gender:g, absent:false, teamId:counts[0].id });
+  inp.value = '';
+  renderAll();
+}
+function addBulk(taId, defG) {
+  const ta = document.getElementById(taId);
+  if (!ta || !ta.value.trim()) return;
+  ta.value.split(/\r?\n/).map(s=>s.trim()).filter(Boolean).forEach((line, idx) => {
+    let g = defG, name = line;
+    const m = /^(.*?)[,;|\t]\s*(w|m|f|j|mädchen|junge)\s*$/i.exec(line);
+    if (m) { name = m[1].trim(); g = /w|f|mädchen/i.test(m[2]) ? 'w' : 'm'; }
+    state.learners.push({ id:'l-'+Date.now()+'-'+idx, name, gender:g, absent:false, teamId:state.teams[0].id });
+  });
+  ta.value = '';
+  mixTeams();
+}
+function toggleAbsent(id) {
+  const l = state.learners.find(x => x.id === id);
+  if (l) l.absent = !l.absent;
+  renderAll();
+}
+function removeLearner(id) {
+  state.learners = state.learners.filter(x => x.id !== id);
+  renderAll();
+}
+function setScore(rNum, fId, side, val) {
+  const k = rNum + '__' + fId;
+  if (!state.scores[k]) state.scores[k] = { scoreA:'', scoreB:'' };
+  state.scores[k][side] = val.replace(/[^0-9]/g,'');
+  renderStandingsOnly();
+}
+function renderStandingsOnly() {
+  const el = document.getElementById('standings-box');
+  if (!el) { renderMain(); return; }
+  const sched = computeSchedule();
+  const standings = computeStandings(sched);
+  el.innerHTML = buildStandingsHtml(standings);
+}
+function buildStandingsHtml(standings) {
+  return '<div class="table-scroll"><table class="tbl"><thead><tr><th style="text-align:center;width:54px;">Rang</th><th>Team</th><th style="text-align:right;">Sp</th><th style="text-align:right;">S</th><th style="text-align:right;">U</th><th style="text-align:right;">N</th><th style="text-align:right;">Tore</th><th style="text-align:right;">Diff</th>' +
+    '<th style="text-align:right;color:#1C1917;">Punkte</th></tr></thead><tbody>' +
+    standings.map((s, idx) => '<tr><td class="mono" style="text-align:center;font-weight:700;">'+(idx+1)+'.</td><td><span style="display:inline-flex;align-items:center;gap:8px;font-weight:600;"><span class="swatch" style="background:'+s.team.colorHex+'"></span>'+esc(s.team.name)+'</span></td><td class="mono" style="text-align:right;">'+s.played+'</td><td class="mono" style="text-align:right;color:#C2410C;">'+s.w+'</td><td class="mono" style="text-align:right;">'+s.d+'</td><td class="mono" style="text-align:right;color:#78716C;">'+s.l+'</td><td class="mono" style="text-align:right;">'+s.gf+':'+s.ga+'</td><td class="mono" style="text-align:right;">'+((s.gf-s.ga)>0?'+':'')+(s.gf-s.ga)+'</td><td class="mono" style="text-align:right;font-weight:700;">'+s.pts+'</td></tr>').join('') +
+    '</tbody></table></div>';
+}
+
+function renderSidebar() {
+  const c = state.config, sched = computeSchedule();
+  const el = document.getElementById('sidebar');
+  let body = '';
+  if (sidebarTab === 'setup') {
+    body = '<div class="sb-body">' +
+      '<div><div style="font-size:14px;font-weight:600;margin-bottom:10px;">Unser Spieltag</div>' +
+      '<div style="margin-bottom:10px;"><label class="lbl">Titel auf dem Spielplan</label><input class="inp" type="text" value="'+esc(c.title)+'" onchange="updateCfg(\'title\', this.value)" /></div>' +
+      '<div><label class="lbl">Datum</label><input class="inp" type="text" value="'+esc(c.date)+'" onchange="updateCfg(\'date\', this.value)" /></div>' +
+      '</div><hr class="sep" />' +
+      '<div><div style="font-size:14px;font-weight:600;margin-bottom:10px;">Teams &amp; Runden</div>' +
+      '<div class="grid2" style="margin-bottom:10px;"><div><label class="lbl">Mannschaften</label><input class="inp mono" type="number" min="2" max="24" value="'+c.teamCount+'" onchange="updateCfg(\'teamCount\', this.value)" /></div>' +
+      '<div><label class="lbl">Spielfelder</label><input class="inp mono" type="number" min="1" max="8" value="'+c.fieldCount+'" onchange="updateCfg(\'fieldCount\', this.value)" /></div></div>' +
+      '<div><label class="lbl">Anzahl Spielrunden (Spiele)</label><input class="inp mono" type="number" min="1" max="24" value="'+c.roundCount+'" onchange="updateCfg(\'roundCount\', +this.value)" /></div></div><hr class="sep" />' +
+      '<div><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;"><span style="font-size:14px;font-weight:600;">Zeiten &amp; Dauer</span><label style="font-size:12px;cursor:pointer;"><input type="checkbox" '+(c.showRoundTimes?'checked':'')+' onchange="updateCfg(\'showRoundTimes\', this.checked)" /> Rundenzeiten aktiv</label></div>' +
+      (!c.showRoundTimes ? '<div class="info-box">Rundenzeiten sind ausgeschaltet. Wir spielen gemütlich Runde für Runde.</div>' :
+      '<div class="seg" style="margin-bottom:10px;"><button class="seg-btn '+(c.timeMode==='fromTotal'?'active':'')+'" onclick="updateCfg(\'timeMode\',\'fromTotal\')">Aus Gesamtzeit</button><button class="seg-btn '+(c.timeMode==='perMatch'?'active':'')+'" onclick="updateCfg(\'timeMode\',\'perMatch\')">Dauer pro Runde</button></div>' +
+      '<div class="grid3" style="margin-bottom:10px;"><div><label class="lbl">Startzeit</label><input class="inp mono" type="time" value="'+esc(c.startTime)+'" onchange="updateCfg(\'startTime\', this.value)" /></div>' +
+      (c.timeMode==='fromTotal' ? '<div><label class="lbl">Gesamt (Min)</label><input class="inp mono" type="number" min="5" value="'+c.totalAvailableMin+'" onchange="updateCfg(\'totalAvailableMin\', +this.value)" /></div>' : '<div><label class="lbl">Spiel (Min)</label><input class="inp mono" type="number" min="1" value="'+c.matchDurationMin+'" onchange="updateCfg(\'matchDurationMin\', +this.value)" /></div>') +
+      '<div><label class="lbl">Pause (Min)</label><input class="inp mono" type="number" min="0" value="'+c.breakDurationMin+'" onchange="updateCfg(\'breakDurationMin\', +this.value)" /></div></div>' +
+      '<div class="info-box tabnums"><strong>'+sched.dur+' Min pro Spiel · '+c.breakDurationMin+' Min Wechselpause</strong><br/>Spielzeit: '+c.startTime+' – '+sched.endTime+' Uhr ('+sched.totalUsed+' Min total)</div>') +
+      '</div><hr class="sep" />' +
+      '<div><div style="font-size:14px;font-weight:600;margin-bottom:8px;">Sportarten &amp; Spielfelder</div>' +
+      c.fields.map((f,i) => '<div class="grid2" style="margin-bottom:8px;"><input class="inp" style="font-weight:600;" type="text" value="'+esc(f.game)+'" onchange="state.config.fields['+i+'].game=this.value;renderMain();" /><input class="inp" style="background:#FAFAF9;color:#78716C;" type="text" value="'+esc(f.name)+'" onchange="state.config.fields['+i+'].name=this.value;renderMain();" /></div>').join('') +
+      '</div></div>';
+  } else {
+    body = '<div class="sb-body">' +
+      '<button class="btn-primary" style="width:100%;justify-content:center;" onclick="mixTeams()" '+(state.learners.length?'':'disabled')+'>Jungs &amp; Mädchen mischen</button>' +
+      '<hr class="sep" />' +
+      '<div><label class="lbl">Einzelne Person hinzufügen</label><div style="display:flex;gap:8px;margin-bottom:8px;"><input class="inp" id="sb-name" type="text" placeholder="Vorname Nachname" /><button class="btn-dark" onclick="addSingle(\'sb-name\', newGender)">+</button></div>' +
+      '<div class="seg3"><button class="seg-btn '+(newGender==='w'?'active':'')+'" onclick="newGender=\'w\';renderSidebar()">Mädchen</button><button class="seg-btn '+(newGender==='m'?'active':'')+'" onclick="newGender=\'m\';renderSidebar()">Junge</button><button class="seg-btn '+(newGender==='d'?'active':'')+'" onclick="newGender=\'d\';renderSidebar()">Neutral</button></div></div>' +
+      '<hr class="sep" />' +
+      '<div><label class="lbl">Klassenliste (Klick = Durchstreichen)</label>' +
+      (state.learners.length === 0 ? '<p style="font-size:12px;color:#78716C;">Noch keine Lernenden eingetragen.</p>' :
+      '<div class="card" style="border-radius:10px;">' + state.learners.map(l => {
+        const t = state.teams.find(x => x.id === l.teamId);
+        return '<div class="learner-row"><button class="learner-name-btn '+(l.absent?'absent':'')+'" onclick="toggleAbsent(\''+l.id+'\')">'+esc(l.name)+'<div style="font-size:11px;color:#78716C;">'+esc(t?.name||'—')+(l.absent?' · fehlt':'')+'</div></button><button style="border:none;background:none;color:#A8A29E;cursor:pointer;padding:6px;" onclick="removeLearner(\''+l.id+'\')">✕</button></div>';
+      }).join('') + '</div>') +
+      '</div></div>';
+  }
+
+  el.innerHTML =
+    '<div class="sb-head"><div class="seg">' +
+    '<button class="seg-btn '+(sidebarTab==='setup'?'active':'')+'" onclick="sidebarTab=\'setup\';renderSidebar()">Turnier &amp; Felder</button>' +
+    '<button class="seg-btn '+(sidebarTab==='learners'?'active':'')+'" onclick="sidebarTab=\'learners\';renderSidebar()">Lernende ('+state.learners.length+')</button>' +
+    '</div></div>' + body +
+    '<div class="sb-foot">Offline-Version · Daten lokal bearbeitbar</div>';
+}
+
+function renderMain() {
+  const c = state.config, sched = computeSchedule(), teamMap = {};
+  state.teams.forEach(t => teamMap[t.id] = t);
+  const el = document.getElementById('main');
+
+  if (activeView === 'schedule') {
+    const standings = computeStandings(sched);
+    const hasRest = sched.rounds.some(r => r.resting.length > 0);
+    let html = '<div class="page-header"><div><h1>'+esc(c.title)+'</h1><p class="meta-line tabnums">' +
+      (c.date ? esc(c.date)+' · ' : '') + c.teamCount + ' Teams · ' + c.fieldCount + ' Spielfelder · ' + sched.rounds.length + ' Runden' +
+      (c.showRoundTimes ? ' · '+c.startTime+'–'+sched.endTime+' Uhr ('+sched.dur+' Min/Spiel)' : ' · Ohne Uhrzeiten') +
+      '</p></div>' +
+      '<div style="display:flex;gap:10px;flex-wrap:wrap;"><button class="btn-secondary" onclick="seedOffset++;state.scores={};renderMain()">Neu auslosen</button><button class="btn-primary" onclick="setView(\'pdf\')">A3 / A4 PDF-Ansicht</button></div></div>';
+
+    html += '<div class="filter-bar"><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;"><span style="font-size:12px;color:#57534E;font-weight:500;">Team hervorheben:</span><div class="filter-pills">' +
+      '<button class="flt-btn '+(selectedTeamId==='all'?'active':'')+'" onclick="selectedTeamId=\'all\';renderMain()">Alle</button>' +
+      state.teams.map(t => '<button class="flt-btn '+(selectedTeamId===t.id?'team-active':'')+'" onclick="selectedTeamId=selectedTeamId===\''+t.id+'\'?\'all\':\''+t.id+'\';renderMain()"><span class="swatch" style="background:'+t.colorHex+'"></span>'+esc(t.name)+'</button>').join('') +
+      '</div></div><button class="btn-secondary" style="height:34px;padding:0 12px;font-size:12px;" onclick="state.scores={};renderMain()">Resultate zurücksetzen</button></div>';
+
+    html += '<div class="card"><div class="table-scroll"><table class="tbl"><thead><tr><th style="text-align:center;width:64px;">Runde</th>' +
+      (c.showRoundTimes ? '<th style="width:130px;">Spielzeit</th>' : '') +
+      c.fields.map(f => '<th style="text-align:center;min-width:225px;"><div class="sport-title">'+esc(f.game)+'</div><div class="field-sub">'+esc(f.name)+'</div></th>').join('') +
+      (hasRest ? '<th style="text-align:center;">Pause / Anfeuern</th>' : '') + '</tr></thead><tbody>';
+
+    sched.rounds.forEach(r => {
+      html += '<tr><td class="mono" style="text-align:center;font-weight:700;">'+r.roundNumber+'</td>' +
+        (c.showRoundTimes ? '<td class="mono" style="white-space:nowrap;">'+r.startTime+' – '+r.endTime+'</td>' : '');
+      c.fields.forEach((f, fi) => {
+        const m = r.matches[fi];
+        if (!m) { html += '<td style="text-align:center;color:#A8A29E;">—</td>'; return; }
+        const tA = teamMap[m.a], tB = teamMap[m.b];
+        const sc = state.scores[r.roundNumber+'__'+f.id] || {scoreA:'', scoreB:''};
+        const inv = selectedTeamId !== 'all' && (m.a === selectedTeamId || m.b === selectedTeamId);
+        const dim = selectedTeamId !== 'all' && !inv;
+        html += '<td style="'+(inv?'background:#FFEDD5;':'')+(dim?'opacity:0.35;':'')+'"><div class="match-cell"><div class="match-teams">' +
+          '<span style="display:inline-flex;align-items:center;gap:6px;"><span class="swatch" style="background:'+tA.colorHex+'"></span><strong>'+esc(tA.name)+'</strong></span>' +
+          '<span style="font-size:12px;color:#A8A29E;">gegen</span>' +
+          '<span style="display:inline-flex;align-items:center;gap:6px;"><span class="swatch" style="background:'+tB.colorHex+'"></span><strong>'+esc(tB.name)+'</strong></span></div>' +
+          '<div class="score-row">' +
+          '<input class="score-inp" inputmode="numeric" value="'+esc(sc.scoreA)+'" placeholder="–" oninput="setScore('+r.roundNumber+',\''+f.id+'\',\'scoreA\',this.value)" />' +
+          '<span class="mono" style="color:#A8A29E;">:</span>' +
+          '<input class="score-inp" inputmode="numeric" value="'+esc(sc.scoreB)+'" placeholder="–" oninput="setScore('+r.roundNumber+',\''+f.id+'\',\'scoreB\',this.value)" />' +
+          '</div></div></td>';
+      });
+      if (hasRest) html += '<td style="text-align:center;font-size:12px;color:#78716C;">' + (r.resting.map(id => esc(teamMap[id]?.name||id)).join(', ') || '—') + '</td>';
+      html += '</tr>';
+    });
+    html += '</tbody></table></div></div>';
+
+    // Standings
+    html += '<div><div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:10px;flex-wrap:wrap;gap:8px;"><h2 style="margin:0;font-size:16px;">Aktuelle Rangliste</h2><span style="font-size:12px;color:#57534E;">3 Punkte Sieg · 1 Punkt Unentschieden · 0 Punkte Niederlage</span></div>' +
+      '<div class="card" id="standings-box">' + buildStandingsHtml(standings) + '</div></div>';
+
+    // Teams Strip
+    html += '<div><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;flex-wrap:wrap;gap:8px;"><div><h2 style="margin:0;font-size:16px;">Unsere Teams &amp; Anwesenheit</h2><p style="margin:2px 0 0;font-size:12px;color:#57534E;">Klick auf einen Namen streicht die Person als abwesend durch.</p></div><button class="btn-secondary" style="font-size:12px;height:34px;padding:0 12px;" onclick="mixTeams()">Teams neu mischen (m/w)</button></div>' +
+      '<div class="teams-grid">' + state.teams.map(t => {
+        const mem = state.learners.filter(l => l.teamId === t.id);
+        return '<div class="card"><div class="team-head"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;"><span style="display:inline-flex;align-items:center;gap:8px;font-weight:600;font-size:14px;"><span class="swatch" style="background:'+t.colorHex+'"></span>'+esc(t.name)+'</span><span style="font-size:12px;color:#78716C;">'+mem.filter(x=>!x.absent).length+' aktiv</span></div></div>' +
+          (mem.length ? mem.map(m => '<div class="learner-row"><button class="learner-name-btn '+(m.absent?'absent':'')+'" onclick="toggleAbsent(\''+m.id+'\')">'+esc(m.name)+'</button><span class="mono" style="font-size:12px;color:#A8A29E;">'+(m.absent?'fehlt':(m.gender==='d'?'—':m.gender))+'</span></div>').join('') : '<div style="padding:14px;font-size:12px;color:#A8A29E;">Keine Lernenden zugeteilt</div>') +
+          '</div>';
+      }).join('') + '</div></div>';
+    el.innerHTML = html;
+
+  } else if (activeView === 'teams') {
+    let html = '<div class="page-header"><div><h1>Teams &amp; Lernende</h1><p class="meta-line tabnums">'+state.teams.length+' Teams · '+state.learners.length+' Lernende</p></div>' +
+      '<div style="display:flex;gap:10px;flex-wrap:wrap;"><button class="btn-secondary" onclick="state.learners=[];renderAll()">Liste leeren</button><button class="btn-primary" onclick="mixTeams()">Jungs &amp; Mädchen mischen</button></div></div>';
+
+    html += '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:18px;">' +
+      '<div class="card card-pad"><h3 style="margin:0 0 4px;font-size:14px;">Namenliste per Copy-Paste einfügen</h3><p style="margin:0 0 10px;font-size:12px;color:#78716C;">Jede Zeile wird als neue Person übernommen (optional «, w» oder «, m»).</p>' +
+      '<textarea id="tv-bulk" class="inp" rows="5" placeholder="Anna Muster, w&#10;Max Beispiel, m"></textarea>' +
+      '<div style="display:flex;justify-content:space-between;align-items:center;margin-top:10px;flex-wrap:wrap;gap:8px;"><div class="seg-inline"><button class="seg-btn '+(pasteGender==='d'?'active':'')+'" onclick="pasteGender=\'d\';renderMain()">Neutral</button><button class="seg-btn '+(pasteGender==='w'?'active':'')+'" onclick="pasteGender=\'w\';renderMain()">Mädchen</button><button class="seg-btn '+(pasteGender==='m'?'active':'')+'" onclick="pasteGender=\'m\';renderMain()">Junge</button></div><button class="btn-dark" onclick="addBulk(\'tv-bulk\', pasteGender)">Liste übernehmen &amp; zuteilen</button></div></div>' +
+      '<div class="card card-pad" style="display:flex;flex-direction:column;justify-content:space-between;gap:12px;"><div><h3 style="margin:0 0 10px;font-size:14px;">Einzelne Person hinzufügen</h3><div style="display:flex;gap:8px;margin-bottom:8px;"><input id="tv-single" class="inp" placeholder="Vorname Nachname" /><button class="btn-dark" onclick="addSingle(\'tv-single\', newGender)">Hinzufügen</button></div><div class="seg3"><button class="seg-btn '+(newGender==='w'?'active':'')+'" onclick="newGender=\'w\';renderMain()">Mädchen</button><button class="seg-btn '+(newGender==='m'?'active':'')+'" onclick="newGender=\'m\';renderMain()">Junge</button><button class="seg-btn '+(newGender==='d'?'active':'')+'" onclick="newGender=\'d\';renderMain()">Neutral</button></div></div>' +
+      '<div><label class="lbl">In Teams suchen</label><input class="inp" type="search" value="'+esc(teamSearch)+'" oninput="teamSearch=this.value;renderMain()" placeholder="Name filtern..." /></div></div></div>';
+
+    html += '<div class="teams-grid">' + state.teams.map((t, ti) => {
+      const mem = state.learners.filter(l => l.teamId === t.id && (!teamSearch.trim() || l.name.toLowerCase().includes(teamSearch.trim().toLowerCase())));
+      return '<div class="card"><div class="team-head"><div style="display:flex;align-items:center;gap:8px;margin-bottom:8px;"><span class="swatch" style="background:'+t.colorHex+'"></span><input class="inp" style="min-height:32px;padding:3px 6px;font-weight:600;" value="'+esc(t.name)+'" onchange="state.teams['+ti+'].name=this.value;renderMain()" /></div>' +
+        '<div style="display:flex;justify-content:space-between;align-items:center;"><span style="font-size:11px;color:#78716C;">Bändelfarbe:</span><select class="inp" style="min-height:32px;width:auto;padding:2px 8px;font-size:12px;" onchange="const col=COLORS.find(x=>x.name===this.value);if(col){state.teams['+ti+'].colorName=col.name;state.teams['+ti+'].colorHex=col.hex;renderAll();}">' +
+        COLORS.map(col => '<option value="'+col.name+'" '+(col.name===t.colorName?'selected':'')+'>'+col.name+'</option>').join('') +
+        '</select></div></div>' +
+        (mem.length ? mem.map(m => '<div class="learner-row"><button class="learner-name-btn '+(m.absent?'absent':'')+'" onclick="toggleAbsent(\''+m.id+'\')">'+esc(m.name)+'</button><span class="mono" style="font-size:12px;color:#A8A29E;">'+(m.absent?'fehlt':m.gender)+'</span><button style="border:none;background:none;color:#A8A29E;cursor:pointer;padding:6px;" onclick="removeLearner(\''+m.id+'\')">✕</button></div>').join('') : '<div style="padding:18px;text-align:center;font-size:12px;color:#A8A29E;">Keine Lernenden zugeteilt</div>') +
+        '</div>';
+    }).join('') + '</div>';
+    el.innerHTML = html;
+
+  } else {
+    const p = state.pdfSettings;
+    const isWide = p.orientation === 'landscape';
+    const hasRest = sched.rounds.some(r => r.resting.length > 0);
+    let html = '<div class="card card-pad no-print" style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:16px;"><div><h1 style="margin:0;font-size:20px;">PDF-Konverter &amp; Druckvorschau</h1><p style="margin:4px 0 12px;font-size:12px;color:#78716C;">A4 oder A3 direkt über den Browser drucken oder als PDF sichern.</p>' +
+      '<div style="display:flex;flex-wrap:wrap;gap:10px;margin-bottom:10px;">' +
+      '<div class="seg-inline"><button class="seg-btn '+(p.format==='a4'?'active':'')+'" onclick="state.pdfSettings.format=\'a4\';renderMain()">A4</button><button class="seg-btn '+(p.format==='a3'?'active':'')+'" onclick="state.pdfSettings.format=\'a3\';renderMain()">A3</button></div>' +
+      '<div class="seg-inline"><button class="seg-btn '+(p.orientation==='portrait'?'active':'')+'" onclick="state.pdfSettings.orientation=\'portrait\';renderMain()">Hochformat</button><button class="seg-btn '+(p.orientation==='landscape'?'active':'')+'" onclick="state.pdfSettings.orientation=\'landscape\';renderMain()">Querformat</button></div>' +
+      '<div class="seg-inline"><button class="seg-btn '+(p.contentMode==='combined'?'active':'')+'" onclick="state.pdfSettings.contentMode=\'combined\';renderMain()">Spielplan + Gruppen</button><button class="seg-btn '+(p.contentMode==='schedule'?'active':'')+'" onclick="state.pdfSettings.contentMode=\'schedule\';renderMain()">Nur Spielplan</button><button class="seg-btn '+(p.contentMode==='teams'?'active':'')+'" onclick="state.pdfSettings.contentMode=\'teams\';renderMain()">Nur Gruppen</button></div></div>' +
+      '<div style="display:flex;flex-wrap:wrap;gap:16px;font-size:12px;">' +
+      (p.contentMode==='combined' ? '<label><input type="checkbox" '+(p.separateTeamsPage?'checked':'')+' onchange="state.pdfSettings.separateTeamsPage=this.checked;renderMain()" /> Gruppen auf separate Seite</label>' : '') +
+      '<label><input type="checkbox" '+(p.showScoreBoxes?'checked':'')+' onchange="state.pdfSettings.showScoreBoxes=this.checked;renderMain()" /> Ergebnisfelder mitdrucken</label>' +
+      '<label><input type="checkbox" '+(p.showAbsentStrikethrough?'checked':'')+' onchange="state.pdfSettings.showAbsentStrikethrough=this.checked;renderMain()" /> Abwesende durchstreichen</label></div></div>' +
+      '<button class="btn-primary" onclick="printPdf()">'+p.format.toUpperCase()+' drucken / als PDF speichern</button></div>';
+
+    const hdr = sub => '<div style="border-bottom:1px solid #D6D3D1;padding-bottom:10px;"><div style="display:flex;justify-content:space-between;align-items:flex-start;"><div><h2 style="margin:0;font-size:20px;">'+esc(c.title)+'</h2><p style="margin:4px 0 0;font-size:12px;color:#57534E;">'+(c.date?'Datum: '+esc(c.date)+' · ':'')+c.teamCount+' Teams · '+c.fieldCount+' Felder · '+sched.rounds.length+' Runden'+(c.showRoundTimes?' ('+c.startTime+'–'+sched.endTime+' Uhr)':'')+'</p></div><div style="text-align:right;font-size:12px;font-weight:700;color:#C2410C;">'+sub+'<div style="font-weight:400;font-size:10px;color:#78716C;">'+p.format.toUpperCase()+' · '+(isWide?'Querformat':'Hochformat')+'</div></div></div></div>';
+
+    if (p.contentMode !== 'teams') {
+      html += '<div class="paper-sheet '+(isWide?'wide':'')+'">' + hdr(p.separateTeamsPage||p.contentMode==='schedule'?'Seite 1 · Spielplan':'Spielplan & Gruppen') +
+        '<div class="table-scroll"><table class="paper-table"><thead><tr><th>Runde</th>' + (c.showRoundTimes?'<th>Spielzeit</th>':'') +
+        c.fields.map(f => '<th><div class="sport-title" style="font-size:14px;">'+esc(f.game)+'</div><div class="field-sub">'+esc(f.name)+'</div></th>').join('') +
+        (hasRest?'<th>Pause / Anfeuern</th>':'') + '</tr></thead><tbody>' +
+        sched.rounds.map(r => '<tr><td class="mono"><strong>'+r.roundNumber+'</strong></td>'+(c.showRoundTimes?'<td class="mono">'+r.startTime+' - '+r.endTime+'</td>':'') +
+        c.fields.map((f,fi) => {
+          const m = r.matches[fi]; if(!m) return '<td>—</td>';
+          const tA=teamMap[m.a], tB=teamMap[m.b], sc=state.scores[r.roundNumber+'__'+f.id];
+          const hasSc = sc && /^\d+$/.test(sc.scoreA) && /^\d+$/.test(sc.scoreB);
+          return '<td><div><span class="swatch" style="background:'+tA.colorHex+'"></span><strong>'+esc(tA.name)+'</strong> <span style="color:#78716C;">gegen</span> <span class="swatch" style="background:'+tB.colorHex+'"></span><strong>'+esc(tB.name)+'</strong></div>' +
+            (hasSc ? '<div class="mono" style="margin-top:4px;font-weight:700;">'+sc.scoreA+' : '+sc.scoreB+'</div>' : p.showScoreBoxes ? '<div class="mono" style="margin-top:4px;font-size:11px;color:#78716C;">___ : ___</div>' : '') + '</td>';
+        }).join('') + (hasRest?'<td>'+(r.resting.map(id=>esc(teamMap[id]?.name||id)).join(', ')||'—')+'</td>':'') + '</tr>').join('') +
+        '</tbody></table></div></div>';
+    }
+
+    if (p.contentMode !== 'schedule') {
+      html += '<div class="paper-sheet '+(isWide?'wide':'')+'">' + hdr(p.contentMode==='teams'?'Gruppen & Bändelfarben':'Seite 2 · Gruppen & Bändelfarben') +
+        '<div style="display:grid;grid-template-columns:repeat('+(isWide||p.format==='a3'?3:2)+',1fr);gap:12px;margin-top:16px;">' +
+        state.teams.map(t => {
+          const mem = state.learners.filter(l => l.teamId === t.id && (p.showAbsentStrikethrough || !l.absent));
+          return '<div style="border:1px solid #D6D3D1;"><div style="background:#FFF6EB;border-bottom:1px solid #D6D3D1;padding:7px 10px;font-size:12px;font-weight:700;display:flex;justify-content:space-between;"><span><span class="swatch" style="background:'+t.colorHex+'"></span>'+esc(t.name)+'</span><span style="font-weight:400;color:#57534E;">'+mem.filter(x=>!x.absent).length+'</span></div>' +
+            '<div style="padding:8px 10px;">' + (mem.length ? mem.map(m => '<div style="display:flex;justify-content:space-between;font-size:12px;padding:2px 0;'+(m.absent?'text-decoration:line-through;color:#A8A29E;':'')+'"><span>'+esc(m.absent?m.name+' (fehlt)':m.name)+'</span><span class="mono" style="color:#A8A29E;">'+m.gender+'</span></div>').join('') : '<div style="font-size:11px;color:#A8A29E;font-style:italic;">Keine Lernenden</div>') + '</div></div>';
+        }).join('') + '</div></div>';
+    }
+    el.innerHTML = html;
+  }
+}
+
+function renderAll() { renderSidebar(); renderMain(); }
+renderAll();
+</script>
+</body>
+</html>
