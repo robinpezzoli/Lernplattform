@@ -167,6 +167,21 @@
     font-size: 14px; color: #292524; cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
   }
   .learner-name-btn.absent { text-decoration: line-through; color: #A8A29E; }
+  .drag-grip {
+    border: none; background: transparent; padding: 4px; margin-left: -4px;
+    color: #A8A29E; cursor: grab; touch-action: none; user-select: none; flex-shrink: 0;
+    display: inline-flex; align-items: center; justify-content: center; border-radius: 6px;
+  }
+  .drag-grip:hover { color: #C2410C; }
+  .drag-grip:active { cursor: grabbing; }
+  .learner-row.dragging { opacity: 0.4; }
+  .card.drop-target { border-color: #C2410C !important; box-shadow: 0 0 0 2px rgba(194, 65, 12, 0.3); background: #FFF9F2; }
+  .drag-ghost {
+    position: fixed; z-index: 60; pointer-events: none;
+    background: #FFFDF9; border: 1px solid #C2410C; border-radius: 8px;
+    padding: 6px 12px; font-size: 13px; font-weight: 600; color: #292524;
+    box-shadow: 0 8px 20px rgba(0,0,0,0.12); display: inline-flex; align-items: center; gap: 6px;
+  }
 
   /* PDF Paper Preview */
   .paper-sheet {
@@ -212,7 +227,7 @@
 </div>
 
 <script>
-const INITIAL = {"config":{"title":"Unser Sporttag","date":"11.12.2026","teamCount":6,"fieldCount":3,"roundCount":5,"showRoundTimes":true,"timeMode":"fromTotal","totalAvailableMin":70,"startTime":"08:30","matchDurationMin":12,"breakDurationMin":2,"fields":[{"id":"field-1","name":"Feld 1","game":"Unihockey"},{"id":"field-2","name":"Feld 2","game":"Basketball"},{"id":"field-3","name":"Feld 3","game":"Völkerball"}]},"teams":[{"id":"team-1","name":"Team Blau","colorName":"Blau","colorHex":"#2563EB"},{"id":"team-2","name":"Team Rot","colorName":"Rot","colorHex":"#DC2626"},{"id":"team-3","name":"Team Gelb","colorName":"Gelb","colorHex":"#EAB308"},{"id":"team-4","name":"Team Grün","colorName":"Grün","colorHex":"#16A34A"},{"id":"team-5","name":"Team Pink","colorName":"Pink","colorHex":"#DB2777"},{"id":"team-6","name":"Team Weiss","colorName":"Weiss","colorHex":"#FAF9F5"}],"learners":[],"scores":{},"pdfSettings":{"format":"a4","orientation":"portrait","contentMode":"combined","separateTeamsPage":true,"showScoreBoxes":true,"showAbsentStrikethrough":true}};
+const INITIAL = {"config":{"title":"Unser Sporttag","date":"11.12.2026","teamCount":6,"fieldCount":3,"roundCount":5,"showRoundTimes":true,"timeMode":"fromTotal","totalAvailableMin":70,"matchDurationMin":12,"breakDurationMin":2,"startTime":"08:30","fields":[{"id":"field-1","name":"Feld 1","game":"Unihockey"},{"id":"field-2","name":"Feld 2","game":"Basketball"},{"id":"field-3","name":"Feld 3","game":"Völkerball"}]},"teams":[{"id":"team-1","name":"Team Blau","colorName":"Blau","colorHex":"#2563EB"},{"id":"team-2","name":"Team Rot","colorName":"Rot","colorHex":"#DC2626"},{"id":"team-3","name":"Team Gelb","colorName":"Gelb","colorHex":"#EAB308"},{"id":"team-4","name":"Team Grün","colorName":"Grün","colorHex":"#16A34A"},{"id":"team-5","name":"Team Pink","colorName":"Pink","colorHex":"#DB2777"},{"id":"team-6","name":"Team Weiss","colorName":"Weiss","colorHex":"#FAF9F5"}],"learners":[],"scores":{},"pdfSettings":{"format":"a4","orientation":"portrait","contentMode":"combined","separateTeamsPage":true,"showScoreBoxes":true,"showAbsentStrikethrough":true}};
 const SPORTS = ['Unihockey','Basketball','Völkerball','Fussball','Brennball','Handball','Badminton','Tchoukball'];
 const COLORS = [
   {name:'Blau',hex:'#2563EB'},{name:'Rot',hex:'#DC2626'},{name:'Gelb',hex:'#EAB308'},
@@ -410,6 +425,99 @@ function removeLearner(id) {
   state.learners = state.learners.filter(x => x.id !== id);
   renderAll();
 }
+function assignLearnerTeam(learnerId, teamId) {
+  const l = state.learners.find(x => x.id === learnerId);
+  if (l && teamId && l.teamId !== teamId) {
+    l.teamId = teamId;
+    renderAll();
+  }
+}
+
+let draggedId = null;
+let dragOverTeamId = null;
+let ghostEl = null;
+
+function highlightDropTeam(teamId) {
+  if (dragOverTeamId === teamId) return;
+  dragOverTeamId = teamId;
+  document.querySelectorAll('[data-drop-team-id]').forEach(el => {
+    el.classList.toggle('drop-target', el.getAttribute('data-drop-team-id') === teamId);
+  });
+}
+function onHtmlDragStart(e, id) {
+  if (e.target && e.target.closest && e.target.closest('select, input, textarea')) { e.preventDefault(); return; }
+  draggedId = id;
+  if (e.dataTransfer) { e.dataTransfer.setData('text/plain', id); e.dataTransfer.effectAllowed = 'move'; }
+  const row = e.currentTarget;
+  if (row) setTimeout(() => row.classList.add('dragging'), 0);
+}
+function onHtmlDragEnd() {
+  draggedId = null;
+  highlightDropTeam(null);
+  document.querySelectorAll('.learner-row.dragging').forEach(el => el.classList.remove('dragging'));
+}
+function onTeamDragOver(e, teamId) {
+  e.preventDefault();
+  if (e.dataTransfer) e.dataTransfer.dropEffect = 'move';
+  highlightDropTeam(teamId);
+}
+function onTeamDragLeave(e, teamId) {
+  if (e.relatedTarget && e.currentTarget && e.currentTarget.contains(e.relatedTarget)) return;
+  if (dragOverTeamId === teamId) highlightDropTeam(null);
+}
+function onTeamDrop(e, teamId) {
+  e.preventDefault();
+  const id = (e.dataTransfer && e.dataTransfer.getData('text/plain')) || draggedId;
+  onHtmlDragEnd();
+  if (id) assignLearnerTeam(id, teamId);
+}
+function startTouchDrag(e, id) {
+  if (e.button !== 0 && e.pointerType === 'mouse') return;
+  e.preventDefault();
+  e.stopPropagation();
+  const learner = state.learners.find(x => x.id === id);
+  const name = learner ? learner.name : '';
+  draggedId = id;
+  const row = e.currentTarget && e.currentTarget.closest('.learner-row');
+  if (row) row.classList.add('dragging');
+  if (!ghostEl) {
+    ghostEl = document.createElement('div');
+    ghostEl.className = 'drag-ghost';
+    document.body.appendChild(ghostEl);
+  }
+  ghostEl.textContent = '⋮⋮ ' + name;
+  ghostEl.style.left = (e.clientX + 12) + 'px';
+  ghostEl.style.top = (e.clientY - 18) + 'px';
+
+  const onMove = ev => {
+    if (ghostEl) { ghostEl.style.left = (ev.clientX + 12) + 'px'; ghostEl.style.top = (ev.clientY - 18) + 'px'; }
+    const hit = document.elementFromPoint(ev.clientX, ev.clientY);
+    const zone = hit && hit.closest ? hit.closest('[data-drop-team-id]') : null;
+    highlightDropTeam(zone ? zone.getAttribute('data-drop-team-id') : null);
+  };
+  const onUp = ev => {
+    window.removeEventListener('pointermove', onMove);
+    window.removeEventListener('pointerup', onUp);
+    window.removeEventListener('pointercancel', onCancel);
+    const hit = document.elementFromPoint(ev.clientX, ev.clientY);
+    const zone = hit && hit.closest ? hit.closest('[data-drop-team-id]') : null;
+    const targetTeam = (zone && zone.getAttribute('data-drop-team-id')) || dragOverTeamId;
+    if (ghostEl) { ghostEl.remove(); ghostEl = null; }
+    const movedId = draggedId;
+    onHtmlDragEnd();
+    if (movedId && targetTeam) assignLearnerTeam(movedId, targetTeam);
+  };
+  const onCancel = () => {
+    window.removeEventListener('pointermove', onMove);
+    window.removeEventListener('pointerup', onUp);
+    window.removeEventListener('pointercancel', onCancel);
+    if (ghostEl) { ghostEl.remove(); ghostEl = null; }
+    onHtmlDragEnd();
+  };
+  window.addEventListener('pointermove', onMove, { passive: true });
+  window.addEventListener('pointerup', onUp);
+  window.addEventListener('pointercancel', onCancel);
+}
 function setScore(rNum, fId, side, val) {
   const k = rNum + '__' + fId;
   if (!state.scores[k]) state.scores[k] = { scoreA:'', scoreB:'' };
@@ -533,11 +641,11 @@ function renderMain() {
       '<div class="card" id="standings-box">' + buildStandingsHtml(standings) + '</div></div>';
 
     // Teams Strip
-    html += '<div><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;flex-wrap:wrap;gap:8px;"><div><h2 style="margin:0;font-size:16px;">Unsere Teams &amp; Anwesenheit</h2><p style="margin:2px 0 0;font-size:12px;color:#57534E;">Klick auf einen Namen streicht die Person als abwesend durch.</p></div><button class="btn-secondary" style="font-size:12px;height:34px;padding:0 12px;" onclick="mixTeams()">Teams neu mischen (m/w)</button></div>' +
+    html += '<div><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;flex-wrap:wrap;gap:8px;"><div><h2 style="margin:0;font-size:16px;">Unsere Teams &amp; Anwesenheit</h2><p style="margin:2px 0 0;font-size:12px;color:#57534E;">Namen anklicken zum Durchstreichen · Am Griff-Symbol zwischen Teams verschieben.</p></div><button class="btn-secondary" style="font-size:12px;height:34px;padding:0 12px;" onclick="mixTeams()">Teams neu mischen (m/w)</button></div>' +
       '<div class="teams-grid">' + state.teams.map(t => {
         const mem = state.learners.filter(l => l.teamId === t.id);
-        return '<div class="card"><div class="team-head"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;"><span style="display:inline-flex;align-items:center;gap:8px;font-weight:600;font-size:14px;"><span class="swatch" style="background:'+t.colorHex+'"></span>'+esc(t.name)+'</span><span style="font-size:12px;color:#78716C;">'+mem.filter(x=>!x.absent).length+' aktiv</span></div></div>' +
-          (mem.length ? mem.map(m => '<div class="learner-row"><button class="learner-name-btn '+(m.absent?'absent':'')+'" onclick="toggleAbsent(\''+m.id+'\')">'+esc(m.name)+'</button><span class="mono" style="font-size:12px;color:#A8A29E;">'+(m.absent?'fehlt':(m.gender==='d'?'—':m.gender))+'</span></div>').join('') : '<div style="padding:14px;font-size:12px;color:#A8A29E;">Keine Lernenden zugeteilt</div>') +
+        return '<div class="card" data-drop-team-id="'+t.id+'" ondragover="onTeamDragOver(event,\''+t.id+'\')" ondragleave="onTeamDragLeave(event,\''+t.id+'\')" ondrop="onTeamDrop(event,\''+t.id+'\')"><div class="team-head"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;"><span style="display:inline-flex;align-items:center;gap:8px;font-weight:600;font-size:14px;"><span class="swatch" style="background:'+t.colorHex+'"></span>'+esc(t.name)+'</span><span style="font-size:12px;color:#78716C;">'+mem.filter(x=>!x.absent).length+' aktiv</span></div></div>' +
+          (mem.length ? mem.map(m => '<div class="learner-row" draggable="true" ondragstart="onHtmlDragStart(event,\''+m.id+'\')" ondragend="onHtmlDragEnd()"><button type="button" class="drag-grip" onpointerdown="startTouchDrag(event,\''+m.id+'\')" title="Ziehen zum Verschieben">⋮⋮</button><button class="learner-name-btn '+(m.absent?'absent':'')+'" onclick="toggleAbsent(\''+m.id+'\')">'+esc(m.name)+'</button><span class="mono" style="font-size:12px;color:#A8A29E;">'+(m.absent?'fehlt':(m.gender==='d'?'—':m.gender))+'</span></div>').join('') : '<div style="padding:14px;font-size:12px;color:#A8A29E;">Keine Lernenden zugeteilt</div>') +
           '</div>';
       }).join('') + '</div></div>';
     el.innerHTML = html;
@@ -555,11 +663,11 @@ function renderMain() {
 
     html += '<div class="teams-grid">' + state.teams.map((t, ti) => {
       const mem = state.learners.filter(l => l.teamId === t.id && (!teamSearch.trim() || l.name.toLowerCase().includes(teamSearch.trim().toLowerCase())));
-      return '<div class="card"><div class="team-head"><div style="display:flex;align-items:center;gap:8px;margin-bottom:8px;"><span class="swatch" style="background:'+t.colorHex+'"></span><input class="inp" style="min-height:32px;padding:3px 6px;font-weight:600;" value="'+esc(t.name)+'" onchange="state.teams['+ti+'].name=this.value;renderMain()" /></div>' +
+      return '<div class="card" data-drop-team-id="'+t.id+'" ondragover="onTeamDragOver(event,\''+t.id+'\')" ondragleave="onTeamDragLeave(event,\''+t.id+'\')" ondrop="onTeamDrop(event,\''+t.id+'\')"><div class="team-head"><div style="display:flex;align-items:center;gap:8px;margin-bottom:8px;"><span class="swatch" style="background:'+t.colorHex+'"></span><input class="inp" style="min-height:32px;padding:3px 6px;font-weight:600;" value="'+esc(t.name)+'" onchange="state.teams['+ti+'].name=this.value;renderMain()" /></div>' +
         '<div style="display:flex;justify-content:space-between;align-items:center;"><span style="font-size:11px;color:#78716C;">Bändelfarbe:</span><select class="inp" style="min-height:32px;width:auto;padding:2px 8px;font-size:12px;" onchange="const col=COLORS.find(x=>x.name===this.value);if(col){state.teams['+ti+'].colorName=col.name;state.teams['+ti+'].colorHex=col.hex;renderAll();}">' +
         COLORS.map(col => '<option value="'+col.name+'" '+(col.name===t.colorName?'selected':'')+'>'+col.name+'</option>').join('') +
         '</select></div></div>' +
-        (mem.length ? mem.map(m => '<div class="learner-row"><button class="learner-name-btn '+(m.absent?'absent':'')+'" onclick="toggleAbsent(\''+m.id+'\')">'+esc(m.name)+'</button><span class="mono" style="font-size:12px;color:#A8A29E;">'+(m.absent?'fehlt':m.gender)+'</span><button style="border:none;background:none;color:#A8A29E;cursor:pointer;padding:6px;" onclick="removeLearner(\''+m.id+'\')">✕</button></div>').join('') : '<div style="padding:18px;text-align:center;font-size:12px;color:#A8A29E;">Keine Lernenden zugeteilt</div>') +
+        (mem.length ? mem.map(m => '<div class="learner-row" draggable="true" ondragstart="onHtmlDragStart(event,\''+m.id+'\')" ondragend="onHtmlDragEnd()"><button type="button" class="drag-grip" onpointerdown="startTouchDrag(event,\''+m.id+'\')" title="Ziehen zum Verschieben">⋮⋮</button><button class="learner-name-btn '+(m.absent?'absent':'')+'" onclick="toggleAbsent(\''+m.id+'\')">'+esc(m.name)+'</button><span class="mono" style="font-size:12px;color:#A8A29E;">'+(m.absent?'fehlt':m.gender)+'</span><button style="border:none;background:none;color:#A8A29E;cursor:pointer;padding:6px;" onclick="removeLearner(\''+m.id+'\')">✕</button></div>').join('') : '<div style="padding:18px;text-align:center;font-size:12px;color:#A8A29E;">Keine Lernenden zugeteilt</div>') +
         '</div>';
     }).join('') + '</div>';
     el.innerHTML = html;
