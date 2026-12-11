@@ -194,12 +194,13 @@
   .paper-table th { background: #FFF6EB; }
 
   @media print {
+    *, *::before, *::after { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
     body { background: #fff !important; }
     .no-print { display: none !important; }
     .shell { display: block !important; }
     main.viewport { padding: 0 !important; }
-    .paper-sheet { border: none !important; box-shadow: none !important; max-width: none !important; padding: 0 !important; margin: 0 0 16px 0 !important; page-break-after: always; }
-    .paper-sheet:last-child { page-break-after: auto; }
+    .paper-sheet { border: none !important; box-shadow: none !important; max-width: none !important; padding: 0 !important; margin: 0 0 16px 0 !important; page-break-after: always; break-after: page; }
+    .paper-sheet:last-child { page-break-after: auto; break-after: auto; }
   }
 </style>
 </head>
@@ -256,6 +257,10 @@ function toggleMobileSidebar() {
 
 function esc(s) {
   return String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+function swatchSvg(hex, size) {
+  const s = size || 11;
+  return '<svg width="'+s+'" height="'+s+'" viewBox="0 0 12 12" style="display:inline-block;vertical-align:-1.5px;flex-shrink:0;" aria-hidden="true"><rect x="0.75" y="0.75" width="10.5" height="10.5" rx="2" fill="'+esc(hex)+'" stroke="#78716C" stroke-width="1" /></svg>';
 }
 function parseMin(t) {
   const m = /^(\d{1,2}):(\d{2})$/.exec((t||'').trim());
@@ -699,10 +704,13 @@ function renderMain() {
           const m = r.matches[fi]; if(!m) return '<td>—</td>';
           const tA=teamMap[m.a], tB=teamMap[m.b], sc=state.scores[r.roundNumber+'__'+f.id];
           const hasSc = sc && /^\d+$/.test(sc.scoreA) && /^\d+$/.test(sc.scoreB);
-          return '<td><div><span class="swatch" style="background:'+tA.colorHex+'"></span><strong>'+esc(tA.name)+'</strong> <span style="color:#78716C;">gegen</span> <span class="swatch" style="background:'+tB.colorHex+'"></span><strong>'+esc(tB.name)+'</strong></div>' +
+          return '<td><div style="display:inline-flex;align-items:center;justify-content:center;gap:5px;flex-wrap:wrap;">'+swatchSvg(tA.colorHex,11)+'<strong>'+esc(tA.name)+'</strong> <span style="color:#78716C;">gegen</span> '+swatchSvg(tB.colorHex,11)+'<strong>'+esc(tB.name)+'</strong></div>' +
             (hasSc ? '<div class="mono" style="margin-top:4px;font-weight:700;">'+sc.scoreA+' : '+sc.scoreB+'</div>' : p.showScoreBoxes ? '<div class="mono" style="margin-top:4px;font-size:11px;color:#78716C;">___ : ___</div>' : '') + '</td>';
         }).join('') + (hasRest?'<td>'+(r.resting.map(id=>esc(teamMap[id]?.name||id)).join(', ')||'—')+'</td>':'') + '</tr>').join('') +
-        '</tbody></table></div></div>';
+        '</tbody></table></div>' +
+        '<div style="margin-top:14px;padding-top:10px;border-top:1px solid #E7E5E4;display:flex;flex-wrap:wrap;gap:8px 18px;">' +
+        state.teams.map(t => '<span style="display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;">'+swatchSvg(t.colorHex,11)+esc(t.name)+'</span>').join('') +
+        '</div></div>';
     }
 
     if (p.contentMode !== 'schedule') {
@@ -710,7 +718,7 @@ function renderMain() {
         '<div style="display:grid;grid-template-columns:repeat('+(isWide||p.format==='a3'?3:2)+',1fr);gap:12px;margin-top:16px;">' +
         state.teams.map(t => {
           const mem = state.learners.filter(l => l.teamId === t.id && (p.showAbsentStrikethrough || !l.absent));
-          return '<div style="border:1px solid #D6D3D1;"><div style="background:#FFF6EB;border-bottom:1px solid #D6D3D1;padding:7px 10px;font-size:12px;font-weight:700;display:flex;justify-content:space-between;"><span><span class="swatch" style="background:'+t.colorHex+'"></span>'+esc(t.name)+'</span><span style="font-weight:400;color:#57534E;">'+mem.filter(x=>!x.absent).length+'</span></div>' +
+          return '<div style="border:1px solid #D6D3D1;"><div style="background:#FFF6EB;border-bottom:1px solid #D6D3D1;padding:7px 10px;font-size:12px;font-weight:700;display:flex;justify-content:space-between;align-items:center;"><span style="display:inline-flex;align-items:center;gap:6px;">'+swatchSvg(t.colorHex,12)+esc(t.name)+'</span><span style="font-weight:400;color:#57534E;">'+mem.filter(x=>!x.absent).length+'</span></div>' +
             '<div style="padding:8px 10px;">' + (mem.length ? mem.map(m => '<div style="display:flex;justify-content:space-between;font-size:12px;padding:2px 0;'+(m.absent?'text-decoration:line-through;color:#A8A29E;':'')+'"><span>'+esc(m.absent?m.name+' (fehlt)':m.name)+'</span><span class="mono" style="color:#A8A29E;">'+m.gender+'</span></div>').join('') : '<div style="font-size:11px;color:#A8A29E;font-style:italic;">Keine Lernenden</div>') + '</div></div>';
         }).join('') + '</div></div>';
     }
