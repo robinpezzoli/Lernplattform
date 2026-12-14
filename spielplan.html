@@ -210,7 +210,7 @@
   <nav class="topnav">
     <button type="button" class="nav-link active" id="nav-schedule" onclick="setView('schedule')">Spielplan</button>
     <button type="button" class="nav-link" id="nav-teams" onclick="setView('teams')">Teams &amp; Lernende</button>
-    <button type="button" class="nav-link" id="nav-pdf" onclick="setView('pdf')">PDF-Konverter</button>
+    <button type="button" class="nav-link" id="nav-pdf" onclick="setView('pdf')">Druckausgaben</button>
   </nav>
   <button type="button" class="btn-primary" onclick="printPdf()">PDF / Drucken</button>
 </header>
@@ -228,7 +228,7 @@
 </div>
 
 <script>
-const INITIAL = {"config":{"title":"Unser Sporttag","date":"11.12.2026","teamCount":6,"fieldCount":3,"roundCount":5,"showRoundTimes":true,"timeMode":"fromTotal","totalAvailableMin":70,"matchDurationMin":12,"breakDurationMin":2,"startTime":"08:30","fields":[{"id":"field-1","name":"Feld 1","game":"Unihockey"},{"id":"field-2","name":"Feld 2","game":"Basketball"},{"id":"field-3","name":"Feld 3","game":"Völkerball"}]},"teams":[{"id":"team-1","name":"Team Blau","colorName":"Blau","colorHex":"#2563EB"},{"id":"team-2","name":"Team Rot","colorName":"Rot","colorHex":"#DC2626"},{"id":"team-3","name":"Team Gelb","colorName":"Gelb","colorHex":"#EAB308"},{"id":"team-4","name":"Team Grün","colorName":"Grün","colorHex":"#16A34A"},{"id":"team-5","name":"Team Pink","colorName":"Pink","colorHex":"#DB2777"},{"id":"team-6","name":"Team Weiss","colorName":"Weiss","colorHex":"#FAF9F5"}],"learners":[],"scores":{},"pdfSettings":{"format":"a4","orientation":"portrait","contentMode":"combined","separateTeamsPage":true,"showScoreBoxes":true,"showAbsentStrikethrough":true}};
+const INITIAL = {"config":{"title":"Unser Sporttag","date":"14.12.2026","teamCount":6,"fieldCount":3,"roundCount":5,"showRoundTimes":true,"timeMode":"fromTotal","totalAvailableMin":70,"startTime":"08:30","matchDurationMin":12,"breakDurationMin":2,"fields":[{"id":"field-1","name":"Feld 1","game":"Unihockey"},{"id":"field-2","name":"Feld 2","game":"Basketball"},{"id":"field-3","name":"Feld 3","game":"Völkerball"}]},"teams":[{"id":"team-1","name":"Team Blau","colorName":"Blau","colorHex":"#2563EB"},{"id":"team-2","name":"Team Rot","colorName":"Rot","colorHex":"#DC2626"},{"id":"team-3","name":"Team Gelb","colorName":"Gelb","colorHex":"#EAB308"},{"id":"team-4","name":"Team Grün","colorName":"Grün","colorHex":"#16A34A"},{"id":"team-5","name":"Team Pink","colorName":"Pink","colorHex":"#DB2777"},{"id":"team-6","name":"Team Weiss","colorName":"Weiss","colorHex":"#FAF9F5"}],"learners":[],"scores":{},"pdfSettings":{"format":"a4","orientation":"portrait","contentMode":"combined","separateTeamsPage":true,"showScoreBoxes":true,"showAbsentStrikethrough":true}};
 const SPORTS = ['Unihockey','Basketball','Völkerball','Fussball','Brennball','Handball','Badminton','Tchoukball'];
 const COLORS = [
   {name:'Blau',hex:'#2563EB'},{name:'Rot',hex:'#DC2626'},{name:'Gelb',hex:'#EAB308'},
@@ -278,56 +278,670 @@ function getEffectiveDuration() {
   const net = Math.max(r, (+c.totalAvailableMin || 70) - Math.max(0, r - 1) * b);
   return Math.max(1, Math.floor(net / r));
 }
+function generateRRCycleOffline(teamIds, offset) {
+  if (teamIds.length < 2) return [];
+  const rotatedIds = [...teamIds];
+  if (offset > 0) {
+    const shift = offset % rotatedIds.length;
+    const head = rotatedIds.splice(0, shift);
+    rotatedIds.push(...head);
+  }
+  const firstTeam = rotatedIds[0];
+  const othersRev = rotatedIds.slice(1).reverse();
+  const rotating = rotatedIds.length % 2 === 1 ? [null, ...othersRev] : othersRev;
+  const n = rotating.length + 1;
+  const roundsCount = n - 1;
+  const cycle = [];
+  for (let r = 0; r < roundsCount; r++) {
+    const order = [firstTeam, ...rotating];
+    const pairings = [];
+    for (let i = 0; i < n / 2; i++) {
+      const a = order[i];
+      const b = order[n - 1 - i];
+      if (a !== null && b !== null) pairings.push({ a, b });
+    }
+    cycle.push(pairings);
+    rotating.unshift(rotating.pop());
+  }
+  return cycle;
+}
+function pairKeyOff(a, b) {
+  return a < b ? a + '__' + b : b + '__' + a;
+}
+function genPermsOff(indices) {
+  if (indices.length <= 1) return [indices];
+  const res = [];
+  for (let i = 0; i < indices.length; i++) {
+    const rest = [...indices.slice(0, i), ...indices.slice(i + 1)];
+    for (const p of genPermsOff(rest)) res.push([indices[i], ...p]);
+  }
+  return res;
+}
+function computeSchedCostOff(roundAssign, teamIds, fields) {
+  const fieldCounts = {};
+  const sportKeys = fields.map(f => (f.game || '').trim().toLowerCase() || f.id);
+  const uniqueSports = Array.from(new Set(sportKeys));
+  const sportIdxMap = new Map(uniqueSports.map((s, idx) => [s, idx]));
+  const sportCounts = {};
+  const lastField = {};
+  const lastSport = {};
+  for (const id of teamIds) {
+    fieldCounts[id] = new Array(fields.length).fill(0);
+    sportCounts[id] = new Array(uniqueSports.length).fill(0);
+    lastField[id] = -1;
+    lastSport[id] = -1;
+  }
+  let sameField = 0, sameSport = 0;
+  for (let r = 0; r < roundAssign.length; r++) {
+    const slots = roundAssign[r];
+    for (let fIdx = 0; fIdx < fields.length; fIdx++) {
+      const m = slots[fIdx];
+      if (!m) continue;
+      const sIdx = sportIdxMap.get(sportKeys[fIdx]) || 0;
+      for (const tId of [m.a, m.b]) {
+        fieldCounts[tId][fIdx]++;
+        sportCounts[tId][sIdx]++;
+        if (lastField[tId] === fIdx) sameField++;
+        if (lastSport[tId] === sIdx) sameSport++;
+        lastField[tId] = fIdx;
+        lastSport[tId] = sIdx;
+      }
+    }
+  }
+  let cost = 0;
+  for (const id of teamIds) {
+    const fc = fieldCounts[id];
+    let minF = Infinity, maxF = -Infinity;
+    for (let i = 0; i < fc.length; i++) {
+      const v = fc[i];
+      if (v < minF) minF = v;
+      if (v > maxF) maxF = v;
+      cost += v * v * 100;
+    }
+    const spF = maxF - minF;
+    cost += spF > 1 ? spF * spF * 1000 : spF * 200;
+
+    const sc = sportCounts[id];
+    let minS = Infinity, maxS = -Infinity;
+    for (let i = 0; i < sc.length; i++) {
+      const v = sc[i];
+      if (v < minS) minS = v;
+      if (v > maxS) maxS = v;
+      cost += v * v * 30;
+    }
+    const spS = maxS - minS;
+    cost += spS > 1 ? spS * spS * 300 : spS * 60;
+  }
+  return cost + sameField * 2 + sameSport;
+}
+function findCyclicStarterOff(n, f, diffs) {
+  const maxDiff = Math.floor((n - 1) / 2);
+  if (f < 1 || f > maxDiff || f * 2 > n || diffs.length !== f) return null;
+  const usedV = new Array(n).fill(false);
+  const chosen = [];
+  const dfs = (slot) => {
+    if (slot === f) return true;
+    const d = diffs[slot];
+    for (let u = 0; u < n; u++) {
+      if (usedV[u]) continue;
+      const v = (u + d) % n;
+      if (usedV[v]) continue;
+      usedV[u] = true; usedV[v] = true;
+      chosen.push([u, v]);
+      if (dfs(slot + 1)) return true;
+      chosen.pop();
+      usedV[u] = false; usedV[v] = false;
+    }
+    return false;
+  };
+  return dfs(0) ? chosen : null;
+}
+function solveFieldsBnBOff(rounds, teamIds, fields, nodeBudget) {
+  const numTeams = teamIds.length, numFields = fields.length, numRounds = rounds.length;
+  if (numFields <= 1 || numFields > 5 || numRounds === 0) return null;
+  const teamIdxMap = new Map(teamIds.map((id, idx) => [id, idx]));
+  const totalGames = new Array(numTeams).fill(0);
+  const numericRounds = rounds.map(ms => ms.slice(0, numFields).map(p => {
+    const a = teamIdxMap.get(p.a) || 0, b = teamIdxMap.get(p.b) || 0;
+    totalGames[a]++; totalGames[b]++;
+    return { a, b, orig: p };
+  }));
+  const minT = totalGames.map(g => Math.floor(g / numFields));
+  const maxT = totalGames.map(g => Math.ceil(g / numFields));
+  const fieldIdxs = fields.map((_, i) => i);
+  const allPerms = genPermsOff(fieldIdxs);
+  const sportKeys = fields.map(f => (f.game || '').trim().toLowerCase() || f.id);
+  const uniqueSports = Array.from(new Set(sportKeys));
+  const fieldSportIdx = sportKeys.map(s => uniqueSports.indexOf(s));
+  const remGamesAfter = Array.from({ length: numRounds }, () => new Array(numTeams).fill(0));
+  for (let r = numRounds - 2; r >= 0; r--) {
+    for (let t = 0; t < numTeams; t++) remGamesAfter[r][t] = remGamesAfter[r + 1][t];
+    for (const m of numericRounds[r + 1]) { remGamesAfter[r][m.a]++; remGamesAfter[r][m.b]++; }
+  }
+  const cnt = Array.from({ length: numTeams }, () => new Array(numFields).fill(0));
+  const lastField = new Array(numTeams).fill(-1);
+  const lastSport = new Array(numTeams).fill(-1);
+  const chosenPerm = new Array(numRounds);
+  let nodes = 0, solved = null;
+  const dfs = (r) => {
+    if (nodes++ > nodeBudget) return false;
+    if (r === numRounds) {
+      solved = numericRounds.map((ms, ri) => {
+        const sl = fields.map(() => null), perm = chosenPerm[ri];
+        for (let m = 0; m < ms.length; m++) sl[perm[m]] = ms[m].orig;
+        return sl;
+      });
+      return true;
+    }
+    const ms = numericRounds[r], mCount = ms.length, rem = remGamesAfter[r];
+    const scoredPerms = [], seenSlice = mCount < numFields ? new Set() : null;
+    for (const perm of allPerms) {
+      if (seenSlice) {
+        let key = '';
+        for (let m = 0; m < mCount; m++) key += perm[m] + ',';
+        if (seenSlice.has(key)) continue;
+        seenSlice.add(key);
+      }
+      let ok = true, sc = 0;
+      for (let m = 0; m < mCount; m++) {
+        const f = perm[m], item = ms[m];
+        if (cnt[item.a][f] + 1 > maxT[item.a] || cnt[item.b][f] + 1 > maxT[item.b]) { ok = false; break; }
+        sc += cnt[item.a][f] * 10 + cnt[item.b][f] * 10;
+        if (lastField[item.a] === f) sc += 3;
+        if (lastField[item.b] === f) sc += 3;
+        const sIdx = fieldSportIdx[f];
+        if (lastSport[item.a] === sIdx) sc += 2;
+        if (lastSport[item.b] === sIdx) sc += 2;
+      }
+      if (ok) scoredPerms.push({ perm, score: sc });
+    }
+    scoredPerms.sort((x, y) => x.score - y.score);
+    for (const entry of scoredPerms) {
+      const perm = entry.perm;
+      const prevFA = [], prevFB = [], prevSA = [], prevSB = [];
+      for (let m = 0; m < mCount; m++) {
+        const f = perm[m], item = ms[m], sIdx = fieldSportIdx[f];
+        cnt[item.a][f]++; cnt[item.b][f]++;
+        prevFA.push(lastField[item.a]); prevFB.push(lastField[item.b]);
+        prevSA.push(lastSport[item.a]); prevSB.push(lastSport[item.b]);
+        lastField[item.a] = f; lastField[item.b] = f;
+        lastSport[item.a] = sIdx; lastSport[item.b] = sIdx;
+      }
+      let feasible = true;
+      for (let t = 0; t < numTeams && feasible; t++) {
+        let neededMin = 0;
+        for (let f = 0; f < numFields; f++) {
+          if (cnt[t][f] < minT[t]) neededMin += minT[t] - cnt[t][f];
+        }
+        if (neededMin > rem[t]) feasible = false;
+      }
+      if (feasible) {
+        chosenPerm[r] = perm;
+        if (dfs(r + 1)) return true;
+      }
+      for (let m = 0; m < mCount; m++) {
+        const f = perm[m], item = ms[m];
+        cnt[item.a][f]--; cnt[item.b][f]--;
+        lastField[item.a] = prevFA[m]; lastField[item.b] = prevFB[m];
+        lastSport[item.a] = prevSA[m]; lastSport[item.b] = prevSB[m];
+      }
+    }
+    return false;
+  };
+  dfs(0);
+  return solved;
+}
+function evalQualityOff(assignments, teamIds, fields) {
+  const numTeams = teamIds.length, pairCounts = {}, games = {};
+  for (const id of teamIds) games[id] = 0;
+  for (const slots of assignments) {
+    for (const m of slots) {
+      if (!m) continue;
+      games[m.a]++; games[m.b]++;
+      const k = pairKeyOff(m.a, m.b);
+      pairCounts[k] = (pairCounts[k] || 0) + 1;
+    }
+  }
+  let oppMin = Infinity, oppMax = 0;
+  for (let i = 0; i < numTeams; i++) {
+    for (let j = i + 1; j < numTeams; j++) {
+      const c = pairCounts[pairKeyOff(teamIds[i], teamIds[j])] || 0;
+      if (c < oppMin) oppMin = c;
+      if (c > oppMax) oppMax = c;
+    }
+  }
+  const gVals = Object.values(games);
+  const gameSpread = gVals.length ? Math.max(...gVals) - Math.min(...gVals) : 0;
+  const fieldCounts = {};
+  for (const id of teamIds) fieldCounts[id] = new Array(fields.length).fill(0);
+  for (const slots of assignments) {
+    for (let f = 0; f < fields.length; f++) {
+      const m = slots[f];
+      if (!m) continue;
+      fieldCounts[m.a][f]++; fieldCounts[m.b][f]++;
+    }
+  }
+  let fieldSpread = 0;
+  for (const id of teamIds) {
+    const c = fieldCounts[id];
+    const sp = Math.max(...c) - Math.min(...c);
+    if (sp > fieldSpread) fieldSpread = sp;
+  }
+  return { oppSpread: oppMax - oppMin, gameSpread, fieldSpread, balanceCost: computeSchedCostOff(assignments, teamIds, fields) };
+}
 function computeSchedule() {
   const c = state.config, teams = state.teams, fields = c.fields;
   const rCount = Math.max(1, +c.roundCount || 1);
   const dur = getEffectiveDuration();
   const brk = Math.max(0, +c.breakDurationMin || 0);
   const start = parseMin(c.startTime);
+  const totalUsed = rCount * dur + Math.max(0, rCount - 1) * brk;
   const ids = teams.map(t => t.id);
-  const rotated = [...ids];
-  for (let i=0;i<(seedOffset % Math.max(1,rotated.length));i++) rotated.push(rotated.shift());
-  const list = [...rotated];
-  if (list.length % 2 === 1) list.push(null);
-  const n = list.length, fixed = list[0];
-  let rot = list.slice(1);
-  const cycle = [];
-  for (let r=0; r<n-1; r++) {
-    const order = [fixed, ...rot], ps = [];
-    for (let i=0; i<n/2; i++) {
-      const a = order[i], b = order[n-1-i];
-      if (a && b) ps.push(r%2===0 ? {a,b} : {a:b,b:a});
+
+  if (ids.length < 2 || fields.length === 0) {
+    const emptyRounds = [];
+    for (let r = 0; r < rCount; r++) {
+      const tS = start + r * (dur + brk);
+      emptyRounds.push({ roundNumber: r + 1, startTime: fmtMin(tS), endTime: fmtMin(tS + dur), matches: fields.map(() => null), resting: [...ids] });
     }
-    cycle.push(ps);
-    rot = [rot.pop(), ...rot];
+    return { rounds: emptyRounds, dur, totalUsed, endTime: emptyRounds.length ? emptyRounds[emptyRounds.length - 1].endTime : c.startTime };
   }
-  const fieldCounts = {};
-  ids.forEach(id => { fieldCounts[id] = {}; fields.forEach(f => fieldCounts[id][f.id] = 0); });
+
+  const numTeams = ids.length, numFields = fields.length;
+  const maxSim = Math.min(numFields, Math.floor(numTeams / 2));
+  const fullCap = Math.floor(numTeams / 2);
+  const fieldIndices = fields.map((_, i) => i);
+  const useExactPerms = numFields <= 5;
+  const allPerms = useExactPerms ? genPermsOff(fieldIndices) : [];
+
+  const optimizeFieldPlacementOff = (rawRoundPairings, bnbBudget) => {
+    const bnbSol = solveFieldsBnBOff(rawRoundPairings, ids, fields, bnbBudget || 60000);
+    if (bnbSol) return bnbSol;
+
+    const buildInit = (variant) => {
+      const initC = {};
+      for (const id of ids) initC[id] = new Array(numFields).fill(0);
+      const assigns = [];
+      for (let r = 0; r < rCount; r++) {
+        const ps = rawRoundPairings[r] || [];
+        const mc = Math.min(ps.length, numFields);
+        let bestPerm = fieldIndices.slice(0, mc);
+        if (mc > 0) {
+          if (variant === 0 && useExactPerms) {
+            let bc = Infinity;
+            for (const perm of allPerms) {
+              let cost = 0;
+              for (let m = 0; m < mc; m++) {
+                const fIdx = perm[m], p = ps[m];
+                cost += initC[p.a][fIdx] * initC[p.a][fIdx] * 100 + initC[p.b][fIdx] * initC[p.b][fIdx] * 100;
+              }
+              if (cost < bc) { bc = cost; bestPerm = perm.slice(0, mc); }
+            }
+          } else if (variant > 0) {
+            bestPerm = fieldIndices.map((_, i) => (i + r * variant + variant) % numFields).slice(0, mc);
+          } else {
+            const avail = new Set(fieldIndices);
+            bestPerm = [];
+            for (let m = 0; m < mc; m++) {
+              const p = ps[m];
+              let cf = Array.from(avail)[0], bc = Infinity;
+              for (const fIdx of avail) {
+                const cost = initC[p.a][fIdx] * initC[p.a][fIdx] * 100 + initC[p.b][fIdx] * initC[p.b][fIdx] * 100;
+                if (cost < bc) { bc = cost; cf = fIdx; }
+              }
+              avail.delete(cf); bestPerm.push(cf);
+            }
+          }
+        }
+        const slots = fields.map(() => null);
+        for (let m = 0; m < mc; m++) {
+          const fIdx = bestPerm[m], p = ps[m];
+          slots[fIdx] = p;
+          initC[p.a][fIdx]++; initC[p.b][fIdx]++;
+        }
+        assigns.push(slots);
+      }
+      return assigns;
+    };
+
+    const hillClimbOff = (assigns, maxPasses, allowTwoRound) => {
+      let cur = computeSchedCostOff(assigns, ids, fields);
+      if (numFields <= 1) return cur;
+      let improved = true, passes = 0;
+      while (improved && passes < maxPasses) {
+        improved = false; passes++;
+        if (numFields <= 4) {
+          for (let r = 0; r < assigns.length; r++) {
+            const orig = [...assigns[r]]; let bestS = orig;
+            for (const perm of allPerms) {
+              const cand = perm.map(idx => orig[idx]);
+              assigns[r] = cand;
+              const nc = computeSchedCostOff(assigns, ids, fields);
+              if (nc < cur) { cur = nc; bestS = cand; improved = true; }
+            }
+            assigns[r] = bestS;
+          }
+        } else {
+          for (let r = 0; r < assigns.length; r++) {
+            const sl = assigns[r];
+            for (let f1 = 0; f1 < numFields; f1++) {
+              for (let f2 = f1 + 1; f2 < numFields; f2++) {
+                if (sl[f1] === null && sl[f2] === null) continue;
+                const tmp = sl[f1]; sl[f1] = sl[f2]; sl[f2] = tmp;
+                const nc = computeSchedCostOff(assigns, ids, fields);
+                if (nc < cur) { cur = nc; improved = true; }
+                else { sl[f2] = sl[f1]; sl[f1] = tmp; }
+              }
+            }
+          }
+        }
+        if (!improved && allowTwoRound && assigns.length <= 14 && numFields <= 3) {
+          outerP: for (let r1 = 0; r1 < assigns.length; r1++) {
+            for (let r2 = r1 + 1; r2 < assigns.length; r2++) {
+              const o1 = [...assigns[r1]], o2 = [...assigns[r2]];
+              for (const p1 of allPerms) {
+                assigns[r1] = p1.map(idx => o1[idx]);
+                for (const p2 of allPerms) {
+                  assigns[r2] = p2.map(idx => o2[idx]);
+                  const nc = computeSchedCostOff(assigns, ids, fields);
+                  if (nc < cur) { cur = nc; improved = true; break outerP; }
+                }
+              }
+              assigns[r1] = o1; assigns[r2] = o2;
+            }
+          }
+        } else if (!improved && allowTwoRound && assigns.length <= 16 && numFields <= 6) {
+          outerS: for (let r1 = 0; r1 < assigns.length; r1++) {
+            for (let r2 = r1 + 1; r2 < assigns.length; r2++) {
+              const s1 = assigns[r1], s2 = assigns[r2];
+              for (let a1 = 0; a1 < numFields; a1++) {
+                for (let a2 = a1 + 1; a2 < numFields; a2++) {
+                  if (s1[a1] === null && s1[a2] === null) continue;
+                  for (let b1 = 0; b1 < numFields; b1++) {
+                    for (let b2 = b1 + 1; b2 < numFields; b2++) {
+                      if (s2[b1] === null && s2[b2] === null) continue;
+                      const t1 = s1[a1]; s1[a1] = s1[a2]; s1[a2] = t1;
+                      const t2 = s2[b1]; s2[b1] = s2[b2]; s2[b2] = t2;
+                      const nc = computeSchedCostOff(assigns, ids, fields);
+                      if (nc < cur) { cur = nc; improved = true; break outerS; }
+                      else { s1[a2] = s1[a1]; s1[a1] = t1; s2[b2] = s2[b1]; s2[b1] = t2; }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+      return cur;
+    };
+
+    const getWorstSpreadOff = (assigns) => {
+      const cnt = {};
+      for (const id of ids) cnt[id] = new Array(numFields).fill(0);
+      for (const sl of assigns) {
+        for (let f = 0; f < numFields; f++) {
+          if (!sl[f]) continue;
+          cnt[sl[f].a][f]++; cnt[sl[f].b][f]++;
+        }
+      }
+      let w = 0;
+      for (const id of ids) {
+        const sp = Math.max(...cnt[id]) - Math.min(...cnt[id]);
+        if (sp > w) w = sp;
+      }
+      return w;
+    };
+
+    let roundAssign = buildInit(0);
+    let bestCost = hillClimbOff(roundAssign, 30, true);
+    const maxVars = numFields > 1 ? Math.min(6, numFields + 1) : 0;
+    for (let v = 1; v <= maxVars; v++) {
+      const cand = buildInit(v);
+      const cc = hillClimbOff(cand, 20, v <= 2);
+      if (cc < bestCost) { bestCost = cc; roundAssign = cand; }
+    }
+    if (numFields > 1 && rCount > 1 && getWorstSpreadOff(roundAssign) > 1) {
+      let rng = (seedOffset + 1) * 2654435761;
+      const nxt = () => { rng = (rng * 1664525 + 1013904223) >>> 0; return rng; };
+      const maxKicks = numFields >= 4 ? 18 : 40;
+      for (let kick = 0; kick < maxKicks; kick++) {
+        const cand = roundAssign.map(sl => [...sl]);
+        const kr = Math.min(cand.length, 2 + (kick % 2));
+        for (let k = 0; k < kr; k++) {
+          const arr = cand[nxt() % cand.length];
+          for (let i = arr.length - 1; i > 0; i--) {
+            const j = nxt() % (i + 1);
+            const tmp = arr[i]; arr[i] = arr[j]; arr[j] = tmp;
+          }
+        }
+        const cc = hillClimbOff(cand, 15, false);
+        if (cc < bestCost) {
+          bestCost = cc; roundAssign = cand;
+          if (getWorstSpreadOff(roundAssign) === 0) break;
+        }
+      }
+    }
+    return roundAssign;
+  };
+
+  let roundAssign;
+  if (numFields >= fullCap) {
+    const baseCycle = generateRRCycleOffline(ids, seedOffset);
+    const rawPairings = [];
+    for (let r = 0; r < rCount; r++) rawPairings.push(baseCycle[r % baseCycle.length]);
+    roundAssign = optimizeFieldPlacementOff(rawPairings, 60000);
+  } else {
+    const rotatedIds = [...ids];
+    if (seedOffset > 0) {
+      const shift = seedOffset % numTeams;
+      const head = rotatedIds.splice(0, shift);
+      rotatedIds.push(...head);
+    }
+    const baseCycle = generateRRCycleOffline(ids, seedOffset);
+    const seen = new Set();
+    const allPairs = [];
+    for (const cr of baseCycle) {
+      for (const p of cr) {
+        const k = pairKeyOff(p.a, p.b);
+        if (!seen.has(k)) { seen.add(k); allPairs.push({ a: p.a, b: p.b, orderIdx: allPairs.length }); }
+      }
+    }
+
+    const fillRemainingOff = (startAssigns, roundsToBuild, variant) => {
+      const pairCounts = {}, playedCount = {}, fCnt = {}, consecutiveRest = {};
+      for (const id of rotatedIds) {
+        playedCount[id] = 0; fCnt[id] = new Array(numFields).fill(0); consecutiveRest[id] = 0;
+      }
+      const assigns = startAssigns.map(sl => [...sl]);
+      for (const slots of assigns) {
+        const active = new Set();
+        for (let f = 0; f < numFields; f++) {
+          const m = slots[f]; if (!m) continue;
+          active.add(m.a); active.add(m.b);
+          playedCount[m.a]++; playedCount[m.b]++;
+          fCnt[m.a][f]++; fCnt[m.b][f]++;
+          const k = pairKeyOff(m.a, m.b);
+          pairCounts[k] = (pairCounts[k] || 0) + 1;
+        }
+        for (const id of rotatedIds) consecutiveRest[id] = active.has(id) ? 0 : consecutiveRest[id] + 1;
+      }
+
+      const totalM = rCount * maxSim;
+      const maxG = Math.ceil((2 * totalM) / numTeams);
+      const maxF = Math.ceil(maxG / numFields);
+
+      for (let rStep = 0; rStep < roundsToBuild; rStep++) {
+        const r = assigns.length;
+        const usedInRound = new Set();
+        const fOrder = Array.from({ length: numFields }, (_, i) => (i + r + variant) % numFields);
+        let bestSlots = fields.map(() => null), bestScore = Infinity;
+
+        const dfsField = (pos, acc, curSlots) => {
+          if (acc >= bestScore) return;
+          if (pos === maxSim) {
+            let minP = Infinity, maxP = -Infinity;
+            for (const id of rotatedIds) {
+              const v = playedCount[id];
+              if (v < minP) minP = v;
+              if (v > maxP) maxP = v;
+            }
+            const tot = acc + (maxP - minP) * (maxP - minP) * 5000;
+            if (tot < bestScore) { bestScore = tot; bestSlots = [...curSlots]; }
+            return;
+          }
+          const f = fOrder[pos], cands = [];
+          for (let i = 0; i < allPairs.length; i++) {
+            const p = allPairs[i];
+            if (usedInRound.has(p.a) || usedInRound.has(p.b)) continue;
+            const rep = pairCounts[pairKeyOff(p.a, p.b)] || 0;
+            const pA = playedCount[p.a], pB = playedCount[p.b];
+            const fcA = fCnt[p.a][f], fcB = fCnt[p.b][f];
+            const overG = (pA + 1 > maxG ? 200000 : 0) + (pB + 1 > maxG ? 200000 : 0);
+            const overF = (fcA + 1 > maxF ? 50000 : 0) + (fcB + 1 > maxF ? 50000 : 0);
+            const gFair = pA * pA * 1200 + pB * pB * 1200 + (pA + pB) * 100;
+            const fFair = fcA * fcA * 4000 + fcB * fcB * 4000 + (fcA + fcB) * 300;
+            const restB = (consecutiveRest[p.a] + consecutiveRest[p.b]) * 40;
+            const tie = ((p.orderIdx + variant * 7) % allPairs.length) * (variant === 0 && r === 0 && pos === 0 ? 0.5 : 0.02);
+            cands.push({ p, s: rep * 1000000 + overG + overF + gFair + fFair - restB + tie });
+          }
+          cands.sort((x, y) => x.s - y.s);
+          const limit = Math.min(cands.length, maxSim <= 2 ? 10 : maxSim === 3 ? 5 : 3);
+          for (let i = 0; i < limit; i++) {
+            const { p, s } = cands[i];
+            usedInRound.add(p.a); usedInRound.add(p.b);
+            playedCount[p.a]++; playedCount[p.b]++;
+            fCnt[p.a][f]++; fCnt[p.b][f]++;
+            curSlots[f] = { a: p.a, b: p.b };
+            dfsField(pos + 1, acc + s, curSlots);
+            curSlots[f] = null;
+            fCnt[p.a][f]--; fCnt[p.b][f]--;
+            playedCount[p.a]--; playedCount[p.b]--;
+            usedInRound.delete(p.a); usedInRound.delete(p.b);
+          }
+        };
+
+        dfsField(0, 0, fields.map(() => null));
+        for (let f = 0; f < numFields; f++) {
+          const m = bestSlots[f]; if (!m) continue;
+          usedInRound.add(m.a); usedInRound.add(m.b);
+          playedCount[m.a]++; playedCount[m.b]++;
+          fCnt[m.a][f]++; fCnt[m.b][f]++;
+          const k = pairKeyOff(m.a, m.b);
+          pairCounts[k] = (pairCounts[k] || 0) + 1;
+        }
+        for (const id of rotatedIds) consecutiveRest[id] = usedInRound.has(id) ? 0 : consecutiveRest[id] + 1;
+        assigns.push(bestSlots);
+      }
+
+      for (let iter = 0; iter < 12; iter++) {
+        let minId = rotatedIds[0], maxId = rotatedIds[0];
+        for (const id of rotatedIds) {
+          if (playedCount[id] < playedCount[minId]) minId = id;
+          if (playedCount[id] > playedCount[maxId]) maxId = id;
+        }
+        if (playedCount[maxId] - playedCount[minId] <= 1) break;
+        let bestFix = null;
+        for (let rIdx = 0; rIdx < assigns.length; rIdx++) {
+          const sl = assigns[rIdx], act = new Set();
+          for (const p of sl) { if (p) { act.add(p.a); act.add(p.b); } }
+          if (act.has(minId) || !act.has(maxId)) continue;
+          for (let fIdx = 0; fIdx < numFields; fIdx++) {
+            const p = sl[fIdx];
+            if (!p || (p.a !== maxId && p.b !== maxId)) continue;
+            const other = p.a === maxId ? p.b : p.a;
+            if (other === minId) continue;
+            const oldK = pairKeyOff(p.a, p.b), newK = pairKeyOff(minId, other);
+            const newP = p.a === maxId ? { a: minId, b: other } : { a: other, b: minId };
+            const delta = (pairCounts[newK] || 0) - ((pairCounts[oldK] || 1) - 1);
+            const cost = (pairCounts[newK] || 0) * 100 + delta + fCnt[minId][fIdx] * 10;
+            if (!bestFix || cost < bestFix.cost) bestFix = { rIdx, fIdx, oldP: p, newP, cost };
+          }
+        }
+        if (!bestFix) break;
+        assigns[bestFix.rIdx][bestFix.fIdx] = bestFix.newP;
+        const oldK = pairKeyOff(bestFix.oldP.a, bestFix.oldP.b), newK = pairKeyOff(bestFix.newP.a, bestFix.newP.b);
+        pairCounts[oldK] = Math.max(0, (pairCounts[oldK] || 1) - 1);
+        pairCounts[newK] = (pairCounts[newK] || 0) + 1;
+        playedCount[maxId]--; playedCount[minId]++;
+        fCnt[maxId][bestFix.fIdx]--; fCnt[minId][bestFix.fIdx]++;
+      }
+      return assigns;
+    };
+
+    const rankScoreOff = (q) =>
+      (q.oppSpread > 1 ? q.oppSpread * 1e9 : q.oppSpread * 1e6) +
+      (q.gameSpread > 1 ? q.gameSpread * 1e8 : q.gameSpread * 1e4) +
+      (q.fieldSpread > 1 ? q.fieldSpread * q.fieldSpread * 1e5 : q.fieldSpread * 1000) +
+      q.balanceCost;
+
+    let bestAssignments = fillRemainingOff([], rCount, 0);
+    let bestQ = evalQualityOff(bestAssignments, ids, fields);
+
+    const maxDiff = Math.floor((numTeams - 1) / 2);
+    if (rCount >= numTeams && numFields <= maxDiff) {
+      const fullBlocks = Math.floor(rCount / numTeams);
+      const cyclicPrefix = [];
+      let blockOk = true;
+      for (let b = 0; b < fullBlocks; b++) {
+        const diffs = [];
+        for (let f = 0; f < numFields; f++) diffs.push(((b * numFields + f) % maxDiff) + 1);
+        const starter = new Set(diffs).size === numFields ? findCyclicStarterOff(numTeams, numFields, diffs) : null;
+        if (!starter) { blockOk = false; break; }
+        for (let r = 0; r < numTeams; r++) {
+          const slots = fields.map(() => null);
+          for (let f = 0; f < numFields; f++) {
+            const pairIdx = starter[f];
+            slots[f] = { a: rotatedIds[(pairIdx[0] + r) % numTeams], b: rotatedIds[(pairIdx[1] + r) % numTeams] };
+          }
+          cyclicPrefix.push(slots);
+        }
+      }
+      if (blockOk) {
+        const cyclicCand = fillRemainingOff(cyclicPrefix, rCount - cyclicPrefix.length, 0);
+        const cyclicQ = evalQualityOff(cyclicCand, ids, fields);
+        if (rankScoreOff(cyclicQ) < rankScoreOff(bestQ)) { bestAssignments = cyclicCand; bestQ = cyclicQ; }
+      }
+    }
+
+    const minG = Math.floor((2 * rCount * maxSim) / numTeams);
+    const maxG = Math.ceil((2 * rCount * maxSim) / numTeams);
+    const theoreticalMinFieldSpread = minG === maxG && maxG % numFields === 0 ? 0 : 1;
+
+    for (let v = 1; v <= 4 && bestQ.fieldSpread > theoreticalMinFieldSpread; v++) {
+      const cand = fillRemainingOff([], rCount, v);
+      const qRaw = evalQualityOff(cand, ids, fields);
+      const refined = qRaw.fieldSpread <= theoreticalMinFieldSpread
+        ? cand
+        : optimizeFieldPlacementOff(cand.map(sl => sl.filter(Boolean)), 12000);
+      const q = evalQualityOff(refined, ids, fields);
+      if (rankScoreOff(q) < rankScoreOff(bestQ)) { bestAssignments = refined; bestQ = q; }
+    }
+
+    if (bestQ.fieldSpread > theoreticalMinFieldSpread) {
+      const refined = optimizeFieldPlacementOff(bestAssignments.map(sl => sl.filter(Boolean)), 40000);
+      const q = evalQualityOff(refined, ids, fields);
+      if (rankScoreOff(q) < rankScoreOff(bestQ)) bestAssignments = refined;
+    }
+
+    roundAssign = bestAssignments;
+  }
+
   const rounds = [];
-  for (let r=0; r<rCount; r++) {
-    const tS = start + r*(dur+brk), tE = tS + dur;
-    const ps = cycle.length ? cycle[r % cycle.length] : [];
+  for (let r = 0; r < rCount; r++) {
+    const tS = start + r * (dur + brk), tE = tS + dur;
+    const slots = roundAssign[r];
     const matches = fields.map(() => null);
     const active = new Set();
-    const usedFields = new Set();
-    for (let m=0; m<Math.min(ps.length, fields.length); m++) {
-      const p = ps[m];
-      let bestF = 0, bestScore = 1e9;
-      fields.forEach((f, fi) => {
-        if (usedFields.has(fi)) return;
-        const sc = (fieldCounts[p.a][f.id]||0) + (fieldCounts[p.b][f.id]||0);
-        if (sc < bestScore) { bestScore = sc; bestF = fi; }
-      });
-      usedFields.add(bestF);
-      const f = fields[bestF];
-      fieldCounts[p.a][f.id]++; fieldCounts[p.b][f.id]++;
-      matches[bestF] = { fieldId: f.id, a: p.a, b: p.b };
+    for (let fIdx = 0; fIdx < numFields; fIdx++) {
+      const p = slots[fIdx];
+      if (!p) continue;
+      matches[fIdx] = { fieldId: fields[fIdx].id, a: p.a, b: p.b };
       active.add(p.a); active.add(p.b);
     }
-    rounds.push({ roundNumber: r+1, startTime: fmtMin(tS), endTime: fmtMin(tE), matches, resting: ids.filter(id => !active.has(id)) });
+    rounds.push({ roundNumber: r + 1, startTime: fmtMin(tS), endTime: fmtMin(tE), matches, resting: ids.filter(id => !active.has(id)) });
   }
-  const totalUsed = rCount * dur + Math.max(0, rCount - 1) * brk;
-  return { rounds, dur, totalUsed, endTime: rounds.length ? rounds[rounds.length-1].endTime : c.startTime };
+  return { rounds, dur, totalUsed, endTime: rounds.length ? rounds[rounds.length - 1].endTime : c.startTime };
 }
 function computeStandings(sched) {
   const map = {};
@@ -364,6 +978,268 @@ function printPdf() {
   if (!st) { st = document.createElement('style'); st.id = 'page-size-style'; document.head.appendChild(st); }
   st.textContent = '@page { size: ' + p.format.toUpperCase() + ' ' + p.orientation + '; margin: 12mm; }';
   setTimeout(() => window.print(), 60);
+}
+const DOCX_CRC_TABLE = (() => {
+  const t = new Uint32Array(256);
+  for (let i = 0; i < 256; i++) {
+    let c = i;
+    for (let k = 0; k < 8; k++) c = (c & 1) ? (0xedb88320 ^ (c >>> 1)) : (c >>> 1);
+    t[i] = c >>> 0;
+  }
+  return t;
+})();
+function docxCrc32(data) {
+  let crc = 0xffffffff;
+  for (let i = 0; i < data.length; i++) crc = DOCX_CRC_TABLE[(crc ^ data[i]) & 0xff] ^ (crc >>> 8);
+  return (crc ^ 0xffffffff) >>> 0;
+}
+function docxAdler32(data) {
+  let s1 = 1, s2 = 0;
+  for (let i = 0; i < data.length; i++) { s1 = (s1 + data[i]) % 65521; s2 = (s2 + s1) % 65521; }
+  return ((s2 << 16) | s1) >>> 0;
+}
+function docxU32BE(buf, off, val) {
+  buf[off] = (val >>> 24) & 0xff; buf[off+1] = (val >>> 16) & 0xff;
+  buf[off+2] = (val >>> 8) & 0xff; buf[off+3] = val & 0xff;
+}
+function docxU16LE(buf, off, val) { buf[off] = val & 0xff; buf[off+1] = (val >>> 8) & 0xff; }
+function docxU32LE(buf, off, val) {
+  buf[off] = val & 0xff; buf[off+1] = (val >>> 8) & 0xff;
+  buf[off+2] = (val >>> 16) & 0xff; buf[off+3] = (val >>> 24) & 0xff;
+}
+function docxMakePngChunk(type, data) {
+  const ch = new Uint8Array(12 + data.length);
+  docxU32BE(ch, 0, data.length);
+  for (let i = 0; i < 4; i++) ch[4+i] = type.charCodeAt(i);
+  ch.set(data, 8);
+  docxU32BE(ch, 8 + data.length, docxCrc32(ch.subarray(4, 8 + data.length)));
+  return ch;
+}
+function docxSwatchPng(hex) {
+  const clean = (hex || '').replace('#','').trim();
+  let fr = 120, fg = 113, fb = 108;
+  if (clean.length === 6) {
+    const r = parseInt(clean.slice(0,2),16), g = parseInt(clean.slice(2,4),16), b = parseInt(clean.slice(4,6),16);
+    if (!isNaN(r) && !isNaN(g) && !isNaN(b)) { fr = r; fg = g; fb = b; }
+  }
+  const size = 16, stride = 1 + size * 3, raw = new Uint8Array(stride * size);
+  for (let y = 0; y < size; y++) {
+    const ro = y * stride; raw[ro] = 0;
+    for (let x = 0; x < size; x++) {
+      const bdr = x === 0 || y === 0 || x === size - 1 || y === size - 1;
+      const po = ro + 1 + x * 3;
+      raw[po] = bdr ? 0x78 : fr; raw[po+1] = bdr ? 0x71 : fg; raw[po+2] = bdr ? 0x6c : fb;
+    }
+  }
+  const zlib = new Uint8Array(2 + 5 + raw.length + 4);
+  zlib[0] = 0x78; zlib[1] = 0x01; zlib[2] = 0x01;
+  zlib[3] = raw.length & 0xff; zlib[4] = (raw.length >>> 8) & 0xff;
+  zlib[5] = (~raw.length) & 0xff; zlib[6] = ((~raw.length) >>> 8) & 0xff;
+  zlib.set(raw, 7);
+  docxU32BE(zlib, 7 + raw.length, docxAdler32(raw));
+  const ihdr = new Uint8Array(13);
+  docxU32BE(ihdr, 0, size); docxU32BE(ihdr, 4, size);
+  ihdr[8] = 8; ihdr[9] = 2;
+  const sig = new Uint8Array([0x89,0x50,0x4e,0x47,0x0d,0x0a,0x1a,0x0a]);
+  const c1 = docxMakePngChunk('IHDR', ihdr), c2 = docxMakePngChunk('IDAT', zlib), c3 = docxMakePngChunk('IEND', new Uint8Array(0));
+  const out = new Uint8Array(sig.length + c1.length + c2.length + c3.length);
+  let off = 0;
+  out.set(sig, off); off += sig.length;
+  out.set(c1, off); off += c1.length;
+  out.set(c2, off); off += c2.length;
+  out.set(c3, off);
+  return out;
+}
+function docxBuildZip(entries) {
+  const enc = new TextEncoder(), lp = [], cp = [];
+  let off = 0;
+  for (const e of entries) {
+    const nb = enc.encode(e.name), crc = docxCrc32(e.data), sz = e.data.length;
+    const lh = new Uint8Array(30 + nb.length);
+    docxU32LE(lh, 0, 0x04034b50); docxU16LE(lh, 4, 20); docxU16LE(lh, 6, 0x0800);
+    docxU16LE(lh, 12, 0x5421); docxU32LE(lh, 14, crc); docxU32LE(lh, 18, sz); docxU32LE(lh, 22, sz);
+    docxU16LE(lh, 26, nb.length); lh.set(nb, 30);
+    lp.push(lh, e.data);
+    const ch = new Uint8Array(46 + nb.length);
+    docxU32LE(ch, 0, 0x02014b50); docxU16LE(ch, 4, 20); docxU16LE(ch, 6, 20); docxU16LE(ch, 8, 0x0800);
+    docxU16LE(ch, 14, 0x5421); docxU32LE(ch, 16, crc); docxU32LE(ch, 20, sz); docxU32LE(ch, 24, sz);
+    docxU16LE(ch, 28, nb.length); docxU32LE(ch, 42, off); ch.set(nb, 46);
+    cp.push(ch); off += lh.length + sz;
+  }
+  const csz = cp.reduce((s, p) => s + p.length, 0);
+  const eocd = new Uint8Array(22);
+  docxU32LE(eocd, 0, 0x06054b50); docxU16LE(eocd, 8, entries.length); docxU16LE(eocd, 10, entries.length);
+  docxU32LE(eocd, 12, csz); docxU32LE(eocd, 16, off);
+  const res = new Uint8Array(off + csz + eocd.length);
+  let pos = 0;
+  for (const p of lp) { res.set(p, pos); pos += p.length; }
+  for (const p of cp) { res.set(p, pos); pos += p.length; }
+  res.set(eocd, pos);
+  return res;
+}
+function xmlEsc(s) {
+  return String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&apos;');
+}
+function exportWordOff() {
+  const c = state.config, teams = state.teams, learners = state.learners, p = state.pdfSettings;
+  const sched = computeSchedule(), teamMap = {};
+  teams.forEach(t => teamMap[t.id] = t);
+  const isA3 = p.format === 'a3', isLand = p.orientation === 'landscape', scale = isA3 ? 1.2 : 1.0;
+  const baseW = isA3 ? 16838 : 11906, baseH = isA3 ? 23811 : 16838;
+  const pageW = isLand ? baseH : baseW, pageH = isLand ? baseW : baseH;
+  const margin = isA3 ? 907 : 680, contentW = pageW - margin * 2;
+  const sz = pt => Math.round(pt * 2 * scale);
+
+  const swatchMap = new Map();
+  let relIdx = 2;
+  teams.forEach(t => {
+    const k = (t.colorHex || '#78716C').toUpperCase();
+    if (!swatchMap.has(k)) {
+      const fn = 'swatch_' + (swatchMap.size + 1) + '.png';
+      swatchMap.set(k, { rId: 'rId' + (relIdx++), filename: fn, png: docxSwatchPng(t.colorHex) });
+    }
+  });
+  let docPrId = 1;
+  const swEmu = Math.round(114300 * scale);
+  const makeSwatch = hex => {
+    const info = swatchMap.get((hex || '#78716C').toUpperCase());
+    if (!info) return '';
+    const id = docPrId++;
+    return '<w:r><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0"><wp:extent cx="'+swEmu+'" cy="'+swEmu+'"/><wp:effectExtent l="0" t="0" r="0" b="0"/><wp:docPr id="'+id+'" name="Farbe '+id+'"/><wp:cNvGraphicFramePr><a:graphicFrameLocks xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" noChangeAspect="1"/></wp:cNvGraphicFramePr><a:graphic xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:nvPicPr><pic:cNvPr id="'+id+'" name="'+info.filename+'"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed="'+info.rId+'"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="'+swEmu+'" cy="'+swEmu+'"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r>';
+  };
+  const makeRun = (txt, o) => {
+    o = o || {};
+    let rpr = '';
+    if (o.font) rpr += '<w:rFonts w:ascii="'+o.font+'" w:hAnsi="'+o.font+'" w:cs="'+o.font+'"/>';
+    if (o.bold) rpr += '<w:b/>';
+    if (o.italic) rpr += '<w:i/>';
+    if (o.strike) rpr += '<w:strike/>';
+    if (o.color) rpr += '<w:color w:val="'+o.color+'"/>';
+    if (o.sz) rpr += '<w:sz w:val="'+o.sz+'"/><w:szCs w:val="'+o.sz+'"/>';
+    return '<w:r>'+(rpr?'<w:rPr>'+rpr+'</w:rPr>':'')+'<w:t xml:space="preserve">'+xmlEsc(txt)+'</w:t></w:r>';
+  };
+  const makeHdr = sub => {
+    const title = c.title || 'Unser Sporttag';
+    const ti = c.showRoundTimes
+      ? sched.rounds.length+' Runden ('+c.startTime+'–'+sched.endTime+' Uhr · '+sched.dur+' Min/Spiel · '+c.breakDurationMin+' Min Pause)'
+      : sched.rounds.length+' Runden (ohne feste Rundenzeiten)';
+    const meta = [c.date ? 'Datum: '+c.date : null, c.teamCount+' Teams', c.fieldCount+' Spielfelder', ti].filter(Boolean).join(' · ');
+    const lw = Math.round(contentW * 0.72), rw = contentW - lw;
+    const fi = p.format.toUpperCase() + ' · ' + (isLand ? 'Querformat' : 'Hochformat');
+    return '<w:tbl><w:tblPr><w:tblW w:w="'+contentW+'" w:type="dxa"/><w:tblLayout w:type="fixed"/>' +
+      '<w:tblBorders><w:top w:val="none"/><w:left w:val="none"/><w:right w:val="none"/><w:insideH w:val="none"/><w:insideV w:val="none"/><w:bottom w:val="single" w:sz="8" w:space="0" w:color="D6D3D1"/></w:tblBorders>' +
+      '<w:tblCellMar><w:top w:w="0" w:type="dxa"/><w:left w:w="0" w:type="dxa"/><w:right w:w="0" w:type="dxa"/><w:bottom w:w="120" w:type="dxa"/></w:tblCellMar></w:tblPr>' +
+      '<w:tblGrid><w:gridCol w:w="'+lw+'"/><w:gridCol w:w="'+rw+'"/></w:tblGrid><w:tr>' +
+      '<w:tc><w:tcPr><w:tcW w:w="'+lw+'" w:type="dxa"/></w:tcPr><w:p><w:pPr><w:spacing w:before="0" w:after="40"/></w:pPr>'+makeRun(title,{bold:true,sz:sz(16),color:'292524'})+'</w:p><w:p><w:pPr><w:spacing w:before="0" w:after="0"/></w:pPr>'+makeRun(meta,{sz:sz(8.5),color:'57534E'})+'</w:p></w:tc>' +
+      '<w:tc><w:tcPr><w:tcW w:w="'+rw+'" w:type="dxa"/></w:tcPr><w:p><w:pPr><w:jc w:val="right"/><w:spacing w:before="0" w:after="30"/></w:pPr>'+makeRun(sub,{bold:true,sz:sz(9.5),color:'C2410C'})+'</w:p><w:p><w:pPr><w:jc w:val="right"/><w:spacing w:before="0" w:after="0"/></w:pPr>'+makeRun(fi,{sz:sz(8),color:'78716C'})+'</w:p></w:tc>' +
+      '</w:tr></w:tbl><w:p><w:pPr><w:spacing w:before="0" w:after="100"/></w:pPr></w:p>';
+  };
+
+  const parts = [];
+  const showSched = p.contentMode === 'combined' || p.contentMode === 'schedule';
+  const showTeams = p.contentMode === 'combined' || p.contentMode === 'teams';
+  const splitPage = p.contentMode === 'combined' && p.separateTeamsPage;
+
+  if (showSched) {
+    parts.push(makeHdr(splitPage || p.contentMode === 'schedule' ? 'Seite 1 · Spielplan' : 'Spielplan & Gruppen'));
+    const hasRest = sched.rounds.some(r => r.resting.length > 0);
+    const roundW = Math.round(760 * scale), timeW = c.showRoundTimes ? Math.round(1520 * scale) : 0;
+    const restW = hasRest ? Math.round(Math.min(2000 * scale, contentW * 0.16)) : 0;
+    const remW = contentW - roundW - timeW - restW, fCount = Math.max(1, c.fields.length);
+    const baseFW = Math.floor(remW / fCount);
+    const fWidths = c.fields.map((_, i) => i === fCount - 1 ? remW - baseFW * (fCount - 1) : baseFW);
+    const colW = [roundW];
+    if (c.showRoundTimes) colW.push(timeW);
+    colW.push(...fWidths);
+    if (hasRest) colW.push(restW);
+    const pad = Math.round(95 * scale);
+
+    const hCells = ['<w:tc><w:tcPr><w:tcW w:w="'+roundW+'" w:type="dxa"/><w:shd w:val="clear" w:color="auto" w:fill="FFF4E8"/><w:vAlign w:val="center"/></w:tcPr><w:p><w:pPr><w:jc w:val="center"/><w:spacing w:before="0" w:after="0"/></w:pPr>'+makeRun('Runde',{bold:true,sz:sz(9),color:'292524'})+'</w:p></w:tc>'];
+    if (c.showRoundTimes) hCells.push('<w:tc><w:tcPr><w:tcW w:w="'+timeW+'" w:type="dxa"/><w:shd w:val="clear" w:color="auto" w:fill="FFF4E8"/><w:vAlign w:val="center"/></w:tcPr><w:p><w:pPr><w:jc w:val="center"/><w:spacing w:before="0" w:after="0"/></w:pPr>'+makeRun('Spielzeit',{bold:true,sz:sz(9),color:'292524'})+'</w:p></w:tc>');
+    c.fields.forEach((f, fi) => hCells.push('<w:tc><w:tcPr><w:tcW w:w="'+fWidths[fi]+'" w:type="dxa"/><w:shd w:val="clear" w:color="auto" w:fill="FFF4E8"/><w:vAlign w:val="center"/></w:tcPr><w:p><w:pPr><w:jc w:val="center"/><w:spacing w:before="0" w:after="20"/></w:pPr>'+makeRun(f.game||'Freies Spiel',{bold:true,sz:sz(10.5),color:'292524'})+'</w:p><w:p><w:pPr><w:jc w:val="center"/><w:spacing w:before="0" w:after="0"/></w:pPr>'+makeRun(f.name,{sz:sz(7.5),color:'78716C'})+'</w:p></w:tc>'));
+    if (hasRest) hCells.push('<w:tc><w:tcPr><w:tcW w:w="'+restW+'" w:type="dxa"/><w:shd w:val="clear" w:color="auto" w:fill="FFF4E8"/><w:vAlign w:val="center"/></w:tcPr><w:p><w:pPr><w:jc w:val="center"/><w:spacing w:before="0" w:after="0"/></w:pPr>'+makeRun('Pause / Anfeuern',{bold:true,sz:sz(8.5),color:'57534E'})+'</w:p></w:tc>');
+
+    const rowsXml = ['<w:tr><w:trPr><w:tblHeader/><w:cantSplit/></w:trPr>'+hCells.join('')+'</w:tr>'];
+    sched.rounds.forEach((r, ri) => {
+      const shd = '<w:shd w:val="clear" w:color="auto" w:fill="'+(ri%2===1?'FFFBF7':'FFFFFF')+'"/>';
+      const cells = ['<w:tc><w:tcPr><w:tcW w:w="'+roundW+'" w:type="dxa"/>'+shd+'<w:vAlign w:val="center"/></w:tcPr><w:p><w:pPr><w:jc w:val="center"/><w:spacing w:before="0" w:after="0"/></w:pPr>'+makeRun(String(r.roundNumber),{bold:true,sz:sz(10),color:'292524'})+'</w:p></w:tc>'];
+      if (c.showRoundTimes) cells.push('<w:tc><w:tcPr><w:tcW w:w="'+timeW+'" w:type="dxa"/>'+shd+'<w:vAlign w:val="center"/></w:tcPr><w:p><w:pPr><w:jc w:val="center"/><w:spacing w:before="0" w:after="0"/></w:pPr>'+makeRun(r.startTime+' - '+r.endTime,{bold:true,sz:sz(8.5),color:'44403C',font:'Consolas'})+'</w:p></w:tc>');
+      c.fields.forEach((f, fi) => {
+        const m = r.matches[fi], w = fWidths[fi];
+        if (!m) { cells.push('<w:tc><w:tcPr><w:tcW w:w="'+w+'" w:type="dxa"/>'+shd+'<w:vAlign w:val="center"/></w:tcPr><w:p><w:pPr><w:jc w:val="center"/><w:spacing w:before="0" w:after="0"/></w:pPr>'+makeRun('—',{sz:sz(9),color:'A8A29E'})+'</w:p></w:tc>'); return; }
+        const tA = teamMap[m.a], tB = teamMap[m.b], sc = state.scores[r.roundNumber+'__'+f.id];
+        const hasSc = sc && /^\d+$/.test((sc.scoreA||'').trim()) && /^\d+$/.test((sc.scoreB||'').trim());
+        const mRuns = (tA?makeSwatch(tA.colorHex):'') + makeRun(' '+(tA?tA.name:m.a),{bold:true,sz:sz(9.5),color:'292524'}) + makeRun('  gegen  ',{sz:sz(8.5),color:'78716C'}) + (tB?makeSwatch(tB.colorHex):'') + makeRun(' '+(tB?tB.name:m.b),{bold:true,sz:sz(9.5),color:'292524'});
+        let scP = '';
+        if (hasSc) scP = '<w:p><w:pPr><w:jc w:val="center"/><w:spacing w:before="45" w:after="0"/></w:pPr>'+makeRun(sc.scoreA.trim()+' : '+sc.scoreB.trim(),{bold:true,sz:sz(9),color:'292524',font:'Consolas'})+'</w:p>';
+        else if (p.showScoreBoxes) scP = '<w:p><w:pPr><w:jc w:val="center"/><w:spacing w:before="45" w:after="0"/></w:pPr>'+makeRun('___ : ___',{sz:sz(8.2),color:'78716C',font:'Consolas'})+'</w:p>';
+        cells.push('<w:tc><w:tcPr><w:tcW w:w="'+w+'" w:type="dxa"/>'+shd+'<w:vAlign w:val="center"/></w:tcPr><w:p><w:pPr><w:jc w:val="center"/><w:spacing w:before="0" w:after="0"/></w:pPr>'+mRuns+'</w:p>'+scP+'</w:tc>');
+      });
+      if (hasRest) cells.push('<w:tc><w:tcPr><w:tcW w:w="'+restW+'" w:type="dxa"/>'+shd+'<w:vAlign w:val="center"/></w:tcPr><w:p><w:pPr><w:jc w:val="center"/><w:spacing w:before="0" w:after="0"/></w:pPr>'+makeRun(r.resting.map(id=>teamMap[id]?.name||id).join(', ')||'—',{sz:sz(8.2),color:'57534E'})+'</w:p></w:tc>');
+      rowsXml.push('<w:tr><w:trPr><w:cantSplit/></w:trPr>'+cells.join('')+'</w:tr>');
+    });
+    parts.push('<w:tbl><w:tblPr><w:tblW w:w="'+contentW+'" w:type="dxa"/><w:tblLayout w:type="fixed"/>' +
+      '<w:tblBorders><w:top w:val="single" w:sz="6" w:space="0" w:color="A8A29E"/><w:left w:val="single" w:sz="6" w:space="0" w:color="A8A29E"/><w:bottom w:val="single" w:sz="6" w:space="0" w:color="A8A29E"/><w:right w:val="single" w:sz="6" w:space="0" w:color="A8A29E"/><w:insideH w:val="single" w:sz="4" w:space="0" w:color="D6D3D1"/><w:insideV w:val="single" w:sz="4" w:space="0" w:color="D6D3D1"/></w:tblBorders>' +
+      '<w:tblCellMar><w:top w:w="'+pad+'" w:type="dxa"/><w:bottom w:w="'+pad+'" w:type="dxa"/><w:left w:w="90" w:type="dxa"/><w:right w:w="90" w:type="dxa"/></w:tblCellMar></w:tblPr>' +
+      '<w:tblGrid>'+colW.map(w=>'<w:gridCol w:w="'+w+'"/>').join('')+'</w:tblGrid>'+rowsXml.join('')+'</w:tbl>');
+    const legRuns = teams.map((t,i) => (i>0?makeRun('     ',{sz:sz(8.5)}):'') + makeSwatch(t.colorHex) + makeRun(' '+t.name,{bold:true,sz:sz(8.5),color:'292524'})).join('');
+    parts.push('<w:p><w:pPr><w:spacing w:before="140" w:after="120"/></w:pPr>'+legRuns+'</w:p>');
+  }
+
+  if (showTeams) {
+    if (splitPage) { parts.push('<w:p><w:r><w:br w:type="page"/></w:r></w:p>'); parts.push(makeHdr('Seite 2 · Gruppen & Bändelfarben')); }
+    else if (p.contentMode === 'teams') parts.push(makeHdr('Gruppen & Bändelfarben'));
+    else parts.push('<w:p><w:pPr><w:spacing w:before="140" w:after="100"/></w:pPr>'+makeRun('Gruppen & Bändelfarben',{bold:true,sz:sz(12),color:'292524'})+'</w:p>');
+    const cols = isLand || isA3 ? 3 : 2, gapW = 180, cardW = Math.floor((contentW - gapW * (cols - 1)) / cols);
+    const gCols = [];
+    for (let i = 0; i < cols; i++) { gCols.push('<w:gridCol w:w="'+cardW+'"/>'); if (i < cols - 1) gCols.push('<w:gridCol w:w="'+gapW+'"/>'); }
+    for (let rs = 0; rs < teams.length; rs += cols) {
+      const rTeams = teams.slice(rs, rs + cols), rCells = [];
+      for (let i = 0; i < cols; i++) {
+        if (i > 0) rCells.push('<w:tc><w:tcPr><w:tcW w:w="'+gapW+'" w:type="dxa"/><w:tcBorders><w:top w:val="none"/><w:left w:val="none"/><w:bottom w:val="none"/><w:right w:val="none"/></w:tcBorders></w:tcPr><w:p><w:pPr><w:spacing w:before="0" w:after="0"/></w:pPr></w:p></w:tc>');
+        const t = rTeams[i];
+        if (!t) { rCells.push('<w:tc><w:tcPr><w:tcW w:w="'+cardW+'" w:type="dxa"/><w:tcBorders><w:top w:val="none"/><w:left w:val="none"/><w:bottom w:val="none"/><w:right w:val="none"/></w:tcBorders></w:tcPr><w:p><w:pPr><w:spacing w:before="0" w:after="0"/></w:pPr></w:p></w:tc>'); continue; }
+        const mem = learners.filter(l => l.teamId === t.id && (p.showAbsentStrikethrough || !l.absent));
+        const g = mem.filter(m => m.gender === 'w' && !m.absent).length, b = mem.filter(m => m.gender === 'm' && !m.absent).length, act = mem.filter(m => !m.absent).length;
+        const mParas = mem.length ? mem.map(m => '<w:p><w:pPr><w:spacing w:before="25" w:after="25"/><w:tabs><w:tab w:val="right" w:pos="'+(cardW-220)+'"/></w:tabs></w:pPr>'+makeRun(m.absent?m.name+' (fehlt)':m.name,{strike:m.absent,sz:sz(9),color:m.absent?'A8A29E':'292524'})+makeRun('\t'+(m.gender==='d'?'-':m.gender),{sz:sz(8),color:'A8A29E',font:'Consolas'})+'</w:p>').join('')
+          : '<w:p><w:pPr><w:spacing w:before="30" w:after="30"/></w:pPr>'+makeRun('Keine Lernenden zugeteilt',{italic:true,sz:sz(8.5),color:'A8A29E'})+'</w:p>';
+        const cardTbl = '<w:tbl><w:tblPr><w:tblW w:w="'+cardW+'" w:type="dxa"/><w:tblLayout w:type="fixed"/>' +
+          '<w:tblBorders><w:top w:val="single" w:sz="4" w:space="0" w:color="D6D3D1"/><w:left w:val="single" w:sz="4" w:space="0" w:color="D6D3D1"/><w:bottom w:val="single" w:sz="4" w:space="0" w:color="D6D3D1"/><w:right w:val="single" w:sz="4" w:space="0" w:color="D6D3D1"/><w:insideH w:val="single" w:sz="4" w:space="0" w:color="D6D3D1"/></w:tblBorders>' +
+          '<w:tblCellMar><w:top w:w="80" w:type="dxa"/><w:bottom w:w="80" w:type="dxa"/><w:left w:w="110" w:type="dxa"/><w:right w:w="110" w:type="dxa"/></w:tblCellMar></w:tblPr><w:tblGrid><w:gridCol w:w="'+cardW+'"/></w:tblGrid>' +
+          '<w:tr><w:tc><w:tcPr><w:tcW w:w="'+cardW+'" w:type="dxa"/><w:shd w:val="clear" w:color="auto" w:fill="FFF4E8"/></w:tcPr><w:p><w:pPr><w:spacing w:before="0" w:after="0"/><w:tabs><w:tab w:val="right" w:pos="'+(cardW-220)+'"/></w:tabs></w:pPr>'+makeSwatch(t.colorHex)+makeRun(' '+t.name,{bold:true,sz:sz(9.5),color:'292524'})+makeRun('\t'+act+' ('+g+'w/'+b+'m)',{sz:sz(8),color:'57534E'})+'</w:p></w:tc></w:tr>' +
+          '<w:tr><w:tc><w:tcPr><w:tcW w:w="'+cardW+'" w:type="dxa"/><w:shd w:val="clear" w:color="auto" w:fill="FFFFFF"/></w:tcPr>'+mParas+'</w:tc></w:tr></w:tbl>';
+        rCells.push('<w:tc><w:tcPr><w:tcW w:w="'+cardW+'" w:type="dxa"/><w:tcBorders><w:top w:val="none"/><w:left w:val="none"/><w:bottom w:val="none"/><w:right w:val="none"/></w:tcBorders><w:tblCellMar><w:top w:w="0" w:type="dxa"/><w:bottom w:w="0" w:type="dxa"/><w:left w:w="0" w:type="dxa"/><w:right w:w="0" w:type="dxa"/></w:tblCellMar></w:tcPr>'+cardTbl+'<w:p><w:pPr><w:spacing w:before="0" w:after="0"/></w:pPr></w:p></w:tc>');
+      }
+      parts.push('<w:tbl><w:tblPr><w:tblW w:w="'+contentW+'" w:type="dxa"/><w:tblLayout w:type="fixed"/><w:tblBorders><w:top w:val="none"/><w:left w:val="none"/><w:bottom w:val="none"/><w:right w:val="none"/><w:insideH w:val="none"/><w:insideV w:val="none"/></w:tblBorders><w:tblCellMar><w:top w:w="0" w:type="dxa"/><w:bottom w:w="140" w:type="dxa"/><w:left w:w="0" w:type="dxa"/><w:right w:w="0" w:type="dxa"/></w:tblCellMar></w:tblPr><w:tblGrid>'+gCols.join('')+'</w:tblGrid><w:tr><w:trPr><w:cantSplit/></w:trPr>'+rCells.join('')+'</w:tr></w:tbl>');
+    }
+  }
+
+  const orientAttr = isLand ? ' w:orient="landscape"' : '';
+  const docXml = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing"><w:body>' +
+    parts.join('') + '<w:sectPr><w:pgSz w:w="'+pageW+'" w:h="'+pageH+'"'+orientAttr+'/><w:pgMar w:top="'+margin+'" w:right="'+margin+'" w:bottom="'+margin+'" w:left="'+margin+'" w:header="400" w:footer="400" w:gutter="0"/></w:sectPr></w:body></w:document>';
+  const stylesXml = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="Calibri" w:hAnsi="Calibri" w:cs="Calibri"/><w:color w:val="292524"/><w:sz w:val="20"/><w:szCs w:val="20"/></w:rPr></w:rPrDefault><w:pPrDefault><w:pPr><w:spacing w:after="0" w:line="240" w:lineRule="auto"/></w:pPr></w:pPrDefault></w:docDefaults><w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/></w:style></w:styles>';
+  const rootRels = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>';
+  const mediaRels = Array.from(swatchMap.values()).map(s => '<Relationship Id="'+s.rId+'" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/'+s.filename+'"/>').join('');
+  const docRels = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>'+mediaRels+'</Relationships>';
+  const cTypes = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-officedocument.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="png" ContentType="image/png"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/></Types>';
+
+  const enc = new TextEncoder();
+  const entries = [
+    { name: '[Content_Types].xml', data: enc.encode(cTypes) },
+    { name: '_rels/.rels', data: enc.encode(rootRels) },
+    { name: 'word/document.xml', data: enc.encode(docXml) },
+    { name: 'word/styles.xml', data: enc.encode(stylesXml) },
+    { name: 'word/_rels/document.xml.rels', data: enc.encode(docRels) },
+  ];
+  for (const s of swatchMap.values()) entries.push({ name: 'word/media/' + s.filename, data: s.png });
+  const bytes = docxBuildZip(entries);
+  const blob = new Blob([bytes.buffer], { type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  const slug = (c.title || 'spielplan').toLowerCase().replace(/[^a-z0-9äöüß]+/g,'-').replace(/^-|-$/g,'');
+  a.href = url; a.download = (slug || 'spielplan') + '-' + p.format + '.docx';
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 function updateCfg(k, v) {
   state.config[k] = v;
@@ -604,7 +1480,7 @@ function renderMain() {
       (c.date ? esc(c.date)+' · ' : '') + c.teamCount + ' Teams · ' + c.fieldCount + ' Spielfelder · ' + sched.rounds.length + ' Runden' +
       (c.showRoundTimes ? ' · '+c.startTime+'–'+sched.endTime+' Uhr ('+sched.dur+' Min/Spiel)' : ' · Ohne Uhrzeiten') +
       '</p></div>' +
-      '<div style="display:flex;gap:10px;flex-wrap:wrap;"><button class="btn-secondary" onclick="seedOffset++;state.scores={};renderMain()">Neu auslosen</button><button class="btn-primary" onclick="setView(\'pdf\')">A3 / A4 PDF-Ansicht</button></div></div>';
+      '<div style="display:flex;gap:10px;flex-wrap:wrap;"><button class="btn-secondary" onclick="seedOffset++;state.scores={};renderMain()">Neu auslosen</button><button class="btn-primary" onclick="setView(\'pdf\')">Druckausgaben (PDF / Word)</button></div></div>';
 
     html += '<div class="filter-bar"><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;"><span style="font-size:12px;color:#57534E;font-weight:500;">Team hervorheben:</span><div class="filter-pills">' +
       '<button class="flt-btn '+(selectedTeamId==='all'?'active':'')+'" onclick="selectedTeamId=\'all\';renderMain()">Alle</button>' +
@@ -681,7 +1557,7 @@ function renderMain() {
     const p = state.pdfSettings;
     const isWide = p.orientation === 'landscape';
     const hasRest = sched.rounds.some(r => r.resting.length > 0);
-    let html = '<div class="card card-pad no-print" style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:16px;"><div><h1 style="margin:0;font-size:20px;">PDF-Konverter &amp; Druckvorschau</h1><p style="margin:4px 0 12px;font-size:12px;color:#78716C;">A4 oder A3 direkt über den Browser drucken oder als PDF sichern.</p>' +
+    let html = '<div class="card card-pad no-print" style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:16px;"><div><h1 style="margin:0;font-size:20px;">Druckausgaben · PDF &amp; Word</h1><p style="margin:4px 0 12px;font-size:12px;color:#78716C;">A4 oder A3 als Word-Dokument (.docx) herunterladen, drucken oder als PDF sichern.</p>' +
       '<div style="display:flex;flex-wrap:wrap;gap:10px;margin-bottom:10px;">' +
       '<div class="seg-inline"><button class="seg-btn '+(p.format==='a4'?'active':'')+'" onclick="state.pdfSettings.format=\'a4\';renderMain()">A4</button><button class="seg-btn '+(p.format==='a3'?'active':'')+'" onclick="state.pdfSettings.format=\'a3\';renderMain()">A3</button></div>' +
       '<div class="seg-inline"><button class="seg-btn '+(p.orientation==='portrait'?'active':'')+'" onclick="state.pdfSettings.orientation=\'portrait\';renderMain()">Hochformat</button><button class="seg-btn '+(p.orientation==='landscape'?'active':'')+'" onclick="state.pdfSettings.orientation=\'landscape\';renderMain()">Querformat</button></div>' +
@@ -690,7 +1566,7 @@ function renderMain() {
       (p.contentMode==='combined' ? '<label><input type="checkbox" '+(p.separateTeamsPage?'checked':'')+' onchange="state.pdfSettings.separateTeamsPage=this.checked;renderMain()" /> Gruppen auf separate Seite</label>' : '') +
       '<label><input type="checkbox" '+(p.showScoreBoxes?'checked':'')+' onchange="state.pdfSettings.showScoreBoxes=this.checked;renderMain()" /> Ergebnisfelder mitdrucken</label>' +
       '<label><input type="checkbox" '+(p.showAbsentStrikethrough?'checked':'')+' onchange="state.pdfSettings.showAbsentStrikethrough=this.checked;renderMain()" /> Abwesende durchstreichen</label></div></div>' +
-      '<button class="btn-primary" onclick="printPdf()">'+p.format.toUpperCase()+' drucken / als PDF speichern</button></div>';
+      '<div style="display:flex;flex-wrap:wrap;gap:10px;"><button class="btn-secondary" onclick="exportWordOff()">'+p.format.toUpperCase()+' Word (.docx)</button><button class="btn-primary" onclick="printPdf()">'+p.format.toUpperCase()+' drucken / als PDF speichern</button></div></div>';
 
     const hdr = sub => '<div style="border-bottom:1px solid #D6D3D1;padding-bottom:10px;"><div style="display:flex;justify-content:space-between;align-items:flex-start;"><div><h2 style="margin:0;font-size:20px;">'+esc(c.title)+'</h2><p style="margin:4px 0 0;font-size:12px;color:#57534E;">'+(c.date?'Datum: '+esc(c.date)+' · ':'')+c.teamCount+' Teams · '+c.fieldCount+' Felder · '+sched.rounds.length+' Runden'+(c.showRoundTimes?' ('+c.startTime+'–'+sched.endTime+' Uhr)':'')+'</p></div><div style="text-align:right;font-size:12px;font-weight:700;color:#C2410C;">'+sub+'<div style="font-weight:400;font-size:10px;color:#78716C;">'+p.format.toUpperCase()+' · '+(isWide?'Querformat':'Hochformat')+'</div></div></div></div>';
 
